@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>white dessert 後台 [測試站]</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script>
+  const EMAILJS_PUBLIC_KEY       = 'EJcHADtYD8o4NPA3T';
+  const EMAILJS_SERVICE_ID       = 'service_iig5un9';
+  const EMAILJS_TEMPLATE_SHIP    = 'template_j3nl8y3'; // 出貨通知
+  emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+</script>
+<style>
+:root{--ink:#1a1208;--ink-mid:#4a3820;--ink-soft:#8a7060;--paper:#faf7f2;--paper-warm:#f5f0e8;--paper-dark:#ede5d5;--caramel:#c4832a;--matcha:#5a7a48;--cocoa:#6b3e26;--rule:#d8ccb8;--red:#b83232;--blue:#2a5c8a;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--paper);font-family:'Noto Serif TC',serif;color:var(--ink);min-height:100vh;}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--paper-warm);}
+.login-box{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:40px 48px;text-align:center;width:340px;}
+.login-title{font-family:'DM Serif Display',serif;font-size:26px;margin-bottom:6px;}
+.login-sub{font-size:12px;color:var(--ink-soft);margin-bottom:28px;letter-spacing:1px;}
+.login-input{width:100%;padding:11px 14px;border:1px solid var(--rule);border-radius:2px;font-family:'Noto Serif TC',serif;font-size:14px;outline:none;margin-bottom:14px;background:var(--paper-warm);letter-spacing:3px;}
+.login-input:focus{border-color:var(--caramel);}
+.login-btn{width:100%;padding:13px;background:var(--ink);color:var(--paper);border:none;border-radius:2px;font-family:'Noto Serif TC',serif;font-size:13px;letter-spacing:3px;cursor:pointer;transition:background .2s;}
+.login-btn:hover{background:var(--caramel);}
+.login-err{color:var(--red);font-size:12px;margin-top:8px;}
+#main-screen{display:none;}
+.topbar{background:var(--ink);color:var(--paper);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;}
+.topbar-brand{font-family:'DM Serif Display',serif;font-size:18px;}
+.topbar-brand span{color:var(--caramel);font-style:italic;}
+.topbar-right{display:flex;align-items:center;gap:16px;font-size:12px;color:rgba(255,255,255,.6);}
+.logout-btn{padding:6px 14px;border:1px solid rgba(255,255,255,.2);border-radius:2px;background:transparent;color:rgba(255,255,255,.7);cursor:pointer;font-size:11px;letter-spacing:1px;transition:all .2s;}
+.logout-btn:hover{border-color:white;color:white;}
+.stats-bar{background:var(--paper-dark);border-bottom:1px solid var(--rule);padding:14px 28px;display:flex;gap:28px;flex-wrap:wrap;}
+.stat-item{display:flex;flex-direction:column;gap:2px;}
+.stat-value{font-family:'DM Serif Display',serif;font-size:22px;}
+.stat-label{font-size:10px;letter-spacing:2px;color:var(--ink-soft);text-transform:uppercase;}
+.tabs{display:flex;border-bottom:2px solid var(--rule);background:var(--paper-warm);padding:0 28px;}
+.tab-btn{padding:12px 22px;font-family:'Noto Serif TC',serif;font-size:12px;letter-spacing:1.5px;background:transparent;border:none;border-bottom:2px solid transparent;margin-bottom:-2px;cursor:pointer;color:var(--ink-soft);transition:all .2s;}
+.tab-btn.active{color:var(--caramel);border-bottom-color:var(--caramel);}
+.tab-btn:hover{color:var(--ink);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+.filters{padding:14px 28px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--rule);background:var(--paper-warm);}
+.filter-select,.filter-input{padding:7px 11px;border:1px solid var(--rule);border-radius:2px;background:var(--paper);font-family:'Noto Serif TC',serif;font-size:12px;color:var(--ink);outline:none;}
+.filter-select:focus,.filter-input:focus{border-color:var(--caramel);}
+.filter-label{font-size:11px;letter-spacing:1px;color:var(--ink-soft);}
+.table-wrap{padding:18px 28px;overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:900px;}
+thead tr{background:var(--paper-dark);}
+th{padding:9px 11px;text-align:left;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft);border-bottom:1px solid var(--rule);white-space:nowrap;}
+td{padding:9px 11px;border-bottom:1px solid var(--rule);vertical-align:top;color:var(--ink-mid);}
+tr:hover td{background:rgba(196,131,42,.04);}
+tr.done-row td{opacity:.45;}
+.badge{display:inline-block;padding:3px 8px;border-radius:2px;font-size:10px;letter-spacing:1px;font-weight:500;white-space:nowrap;}
+.badge-pending{background:rgba(184,50,50,.1);color:var(--red);}
+.badge-paid{background:rgba(90,122,72,.12);color:var(--matcha);}
+.badge-shipped{background:rgba(42,92,138,.12);color:var(--blue);}
+.badge-delivery{background:rgba(107,62,38,.1);color:var(--cocoa);}
+.badge-pickup{background:rgba(90,122,72,.1);color:var(--matcha);}
+.flavor-tag{display:inline-block;padding:2px 6px;border-radius:2px;font-size:10px;margin:1px;}
+.tag-original{background:rgba(196,131,42,.1);color:var(--caramel);}
+.tag-cocoa{background:rgba(107,62,38,.1);color:var(--cocoa);}
+.tag-matcha{background:rgba(90,122,72,.1);color:var(--matcha);}
+.action-btns{display:flex;gap:4px;flex-wrap:wrap;}
+.act-btn{padding:4px 9px;border:1px solid var(--rule);border-radius:2px;background:transparent;font-size:10px;cursor:pointer;letter-spacing:.5px;transition:all .2s;white-space:nowrap;font-family:'Noto Serif TC',serif;}
+.act-btn.paid{border-color:var(--matcha);color:var(--matcha);}
+.act-btn.paid:hover{background:var(--matcha);color:white;}
+.act-btn.ship{border-color:var(--blue);color:var(--blue);}
+.act-btn.ship:hover{background:var(--blue);color:white;}
+.act-btn.edit{border-color:var(--caramel);color:var(--caramel);}
+.act-btn.edit:hover{background:var(--caramel);color:white;}
+.act-btn.reset{border-color:var(--rule);color:var(--ink-soft);}
+.act-btn.reset:hover{border-color:var(--red);color:var(--red);}
+.act-btn.del{border-color:transparent;color:#ccc;}
+.act-btn.del:hover{border-color:var(--red);color:var(--red);background:rgba(180,60,60,.07);}
+/* daily */
+.day-section{padding:20px 28px 0;}
+.day-header{display:flex;align-items:center;gap:14px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--rule);}
+.day-title{font-family:'DM Serif Display',serif;font-size:20px;}
+.day-meta{font-size:11px;color:var(--ink-soft);letter-spacing:1px;}
+.day-prog{flex:1;height:5px;background:var(--paper-dark);border-radius:3px;overflow:hidden;min-width:60px;max-width:140px;}
+.day-prog-bar{height:100%;background:var(--blue);border-radius:3px;transition:width .4s;}
+.shipping-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-bottom:28px;}
+.s-card{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:15px;transition:box-shadow .2s;}
+.s-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.07);}
+.s-card.done{opacity:.48;background:var(--paper-warm);}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.card-name{font-size:14px;font-weight:500;}
+.card-meta{font-size:10px;color:var(--ink-soft);margin-top:2px;}
+.card-addr{font-size:11px;color:var(--ink-soft);margin:6px 0;line-height:1.5;}
+.card-warn{font-size:11px;color:var(--red);margin-top:4px;}
+.card-actions{display:flex;gap:6px;margin-top:10px;}
+.ship-btn{flex:1;padding:8px;background:var(--blue);color:white;border:none;border-radius:2px;font-size:11px;letter-spacing:1px;cursor:pointer;font-family:'Noto Serif TC',serif;transition:background .2s;}
+.ship-btn:hover{background:#1e4670;}
+.ship-btn.done{background:var(--paper-dark);color:var(--ink-soft);cursor:default;}
+/* schedule */
+.schedule-wrap{padding:20px 28px;}
+.sch-day{margin-bottom:20px;border:1px solid var(--rule);border-radius:4px;overflow:hidden;}
+.sch-hdr{background:var(--paper-dark);padding:12px 18px;display:flex;align-items:center;gap:12px;cursor:pointer;user-select:none;}
+.sch-title{font-family:'DM Serif Display',serif;font-size:17px;}
+.stag{display:inline-block;padding:2px 8px;border-radius:2px;font-size:10px;letter-spacing:1px;}
+.stag-make{background:rgba(196,131,42,.15);color:var(--caramel);}
+.stag-ship{background:rgba(42,92,138,.12);color:var(--blue);}
+.stag-meet{background:rgba(90,122,72,.12);color:var(--matcha);}
+.sch-body{padding:14px 18px;display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.sch-body h4{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;}
+.sch-list{list-style:none;}
+.sch-list li{font-size:12px;padding:5px 0;border-bottom:1px solid var(--paper-dark);display:flex;align-items:flex-start;gap:6px;}
+.sch-list li:last-child{border:none;}
+.pill{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;white-space:nowrap;}
+.pill-meet{background:rgba(90,122,72,.12);color:var(--matcha);}
+.pill-ship{background:rgba(42,92,138,.1);color:var(--blue);}
+.prod-row{display:flex;gap:8px;align-items:center;font-size:12px;margin-bottom:5px;}
+.prod-label{color:var(--ink-soft);width:48px;}
+.prod-bar{flex:1;height:13px;background:var(--paper-dark);border-radius:2px;overflow:hidden;}
+.prod-fill{height:100%;border-radius:2px;}
+.pf-orig{background:var(--caramel);}
+.pf-matcha{background:var(--matcha);}
+.pf-cocoa{background:var(--cocoa);}
+.prod-num{width:38px;text-align:right;color:var(--ink-mid);}
+/* modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--paper);border-radius:4px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.18);}
+.modal-hdr{padding:20px 24px 14px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;align-items:center;}
+.modal-title{font-family:'DM Serif Display',serif;font-size:18px;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink-soft);padding:4px 8px;line-height:1;}
+.modal-body{padding:20px 24px;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
+.form-row.full{grid-template-columns:1fr;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-soft);}
+.form-ctrl{padding:8px 10px;border:1px solid var(--rule);border-radius:2px;font-family:'Noto Serif TC',serif;font-size:13px;color:var(--ink);outline:none;background:var(--paper-warm);}
+.form-ctrl:focus{border-color:var(--caramel);}
+.flavor-inputs{display:flex;gap:10px;}
+.fi-group{flex:1;display:flex;flex-direction:column;gap:4px;}
+.modal-footer{padding:14px 24px 20px;display:flex;gap:10px;justify-content:flex-end;border-top:1px solid var(--rule);margin-top:4px;}
+.btn-save{padding:10px 24px;background:var(--caramel);color:white;border:none;border-radius:2px;font-family:'Noto Serif TC',serif;font-size:12px;letter-spacing:1px;cursor:pointer;}
+.btn-save:hover{background:#a8701f;}
+.btn-cancel{padding:10px 20px;background:transparent;border:1px solid var(--rule);border-radius:2px;font-family:'Noto Serif TC',serif;font-size:12px;cursor:pointer;color:var(--ink-soft);}
+.btn-cancel:hover{border-color:var(--ink);color:var(--ink);}
+.no-results{text-align:center;padding:48px;color:var(--ink-soft);font-size:14px;}
+.note-cell{max-width:150px;font-size:11px;color:var(--ink-soft);word-break:break-all;}
+.addr-cell{max-width:165px;font-size:11px;word-break:break-all;}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--matcha);color:white;padding:10px 22px;border-radius:2px;font-size:12px;letter-spacing:1px;transition:transform .35s cubic-bezier(.34,1.56,.64,1);z-index:999;white-space:nowrap;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+/* ── MOBILE ── */
+@media(max-width:640px){
+  .topbar { padding: 0 14px; }
+  .topbar-brand { font-size: 14px; }
+  .tab-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; white-space: nowrap; padding: 0 12px; }
+  .tab-btn { padding: 10px 14px; font-size: 11px; letter-spacing: 0.5px; }
+  .content { padding: 14px; }
+  .stats-bar { grid-template-columns: repeat(2,1fr); gap: 8px; margin-bottom: 14px; }
+  .filters { padding: 10px 14px; gap: 8px; flex-wrap: wrap; }
+  .filter-select, .filter-input, input[type=date].filter-input { font-size: 13px; }
+  /* 訂單總覽：可橫向滑動，隱藏次要欄 */
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .table-wrap table { min-width: 560px; font-size: 11px; }
+  .table-wrap th, .table-wrap td { padding: 6px 7px; }
+  .table-wrap th:nth-child(4),.table-wrap td:nth-child(4),
+  .table-wrap th:nth-child(8),.table-wrap td:nth-child(8),
+  .table-wrap th:nth-child(9),.table-wrap td:nth-child(9),
+  .table-wrap th:nth-child(11),.table-wrap td:nth-child(11) { display:none; }
+  /* 每日出貨 */
+  .shipping-cards { grid-template-columns: 1fr !important; }
+  .s-card { padding: 12px; }
+  .card-name { font-size: 14px; }
+  /* 生產排程 */
+  .schedule-wrap { padding: 0; }
+  .sch-block { padding: 12px; }
+  /* 食材庫存 */
+  #tab-ingredients > div { padding: 14px 0; }
+  #tab-ingredients .form-row { grid-template-columns: 1fr !important; }
+  #ing-list { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #ing-list table { min-width: 360px; font-size: 11px; }
+  #ing-list th:nth-child(4),#ing-list td:nth-child(4) { display:none; }
+  #ing-recipe { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  #ing-recipe table { min-width: 340px; font-size: 11px; }
+  #inv-calendar { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  /* Modal */
+  .modal { width: 96vw; max-height: 92vh; margin: 10px auto; }
+  .modal-body { padding: 14px; }
+  .flavor-inputs { gap: 8px; flex-wrap: wrap; }
+  .fi-group { min-width: 70px; }
+  .hide-mobile { display: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-title">white <span style="color:var(--caramel);font-style:italic">dessert</span></div>
+    <div class="login-sub">後台管理系統</div>
+    <form onsubmit="doLogin();return false;" autocomplete="on">
+      <input class="login-input" id="un-input" type="text" name="username" placeholder="帳號" autocomplete="username" onkeydown="if(event.key==='Enter')doLogin()">
+      <input class="login-input" id="pw-input" type="password" name="password" placeholder="密碼" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+      <button class="login-btn" type="submit">進入後台</button>
+    </form>
+    <div class="login-err" id="login-err"></div>
+  </div>
+</div>
+
+<div id="main-screen">
+  <div class="topbar">
+    <div class="topbar-brand">white <span>dessert</span> 後台 <span style="font-size:10px;background:#E8A84A;color:#fff;border-radius:4px;padding:2px 7px;font-style:normal;font-family:'Noto Serif TC',serif;vertical-align:middle;letter-spacing:1px">測試站</span></div>
+    <div class="topbar-right"><span id="topbar-date"></span><button class="act-btn" onclick="openNew()" style="border-color:var(--caramel);color:var(--caramel);padding:6px 14px;font-size:11px;">＋ 新增訂單</button><button class="logout-btn" onclick="logout()">登出</button></div>
+  </div>
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('orders',this)">📋 訂單總覽</button>
+    <button class="tab-btn" onclick="switchTab('daily',this)">🚚 每日出貨清單</button>
+    <button class="tab-btn" onclick="switchTab('schedule',this)">🏭 生產排程</button>
+    <button class="tab-btn" onclick="switchTab('inventory',this)">⚙️ 庫存設定</button>
+    <button class="tab-btn" onclick="switchTab('ingredients',this)">🥛 食材庫存</button>
+  </div>
+
+  <!-- TAB 1 訂單 -->
+  <div class="tab-panel active" id="tab-orders">
+    <div class="filters">
+      <span class="filter-label">篩選：</span>
+      <select class="filter-select" id="f-status" onchange="renderTable()">
+        <option value="">全部狀態</option>
+        <option value="pending">待確認匯款</option>
+        <option value="paid">已確認匯款</option>
+        <option value="shipped">已出貨</option>
+      </select>
+      <select class="filter-select" id="f-delivery" onchange="renderTable()">
+        <option value="">宅配＋面交</option>
+        <option value="宅配">宅配</option>
+        <option value="面交">面交</option>
+      </select>
+      <input class="filter-input" id="f-date" type="date" onchange="renderTable()" title="指定收貨日" style="width:140px;">
+      <button class="filter-select" onclick="document.getElementById('f-date').value='';renderTable();" style="cursor:pointer;padding:7px 10px;" title="清除日期">✕</button>
+      <input class="filter-input" id="f-search" placeholder="搜尋姓名 / 電話 / 末五碼" oninput="renderTable()" style="min-width:190px;">
+      <select class="filter-select" id="f-sort" onchange="renderTable()">
+        <option value="ts-desc">下單時間↓</option>
+        <option value="ts-asc">下單時間↑</option>
+        <option value="date-asc">收貨日期↑</option>
+        <option value="date-desc">收貨日期↓</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>編號</th><th>姓名</th><th>電話</th><th>Email</th>
+          <th onclick="toggleDateSort()" style="cursor:pointer;user-select:none;white-space:nowrap">
+            收貨日期 <span id="date-sort-icon">↕</span>
+          </th>
+          <th>品項</th>
+          <th>配送</th><th>地址</th><th>末五碼</th><th>金額</th><th>備註</th><th>狀態</th><th>操作</th>
+        </tr></thead>
+        <tbody id="order-tbody"></tbody>
+      </table>
+      <div class="no-results" id="no-results" style="display:none">沒有符合的訂單</div>
+    </div>
+  </div>
+
+  <!-- TAB 2 每日出貨 -->
+  <div class="tab-panel" id="tab-daily">
+    <div class="filters">
+      <span class="filter-label">日期：</span>
+      <select class="filter-select" id="dd-date" onchange="renderDaily()"><option value="">全部日期</option></select>
+      <select class="filter-select" id="dd-type" onchange="renderDaily()">
+        <option value="">宅配＋面交</option><option value="宅配">🚚 宅配</option><option value="面交">🤝 面交</option>
+      </select>
+      <select class="filter-select" id="dd-status" onchange="renderDaily()">
+        <option value="todo">只看待出貨</option><option value="">全部</option><option value="done">已出貨</option>
+      </select>
+    </div>
+    <div id="daily-content"></div>
+  </div>
+
+  <!-- TAB 3 排程 -->
+  <div class="tab-panel" id="tab-schedule">
+    <div class="schedule-wrap" id="sch-content"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-inventory">
+    <div style="max-width:640px;margin:0 auto;padding:24px 0">
+      <div style="font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:6px">庫存設定</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:24px">設定每天各口味的最大接單數量，即時同步到訂購頁</div>
+
+      <!-- 全域預設 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:20px;margin-bottom:20px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">預設上限（所有日期套用）</div>
+        <div style="font-size:11px;color:var(--ink-soft);margin-bottom:14px">指定日期有單獨設定時，以指定日期為準</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;align-items:end">
+          <div>
+            <label class="form-label" style="color:var(--caramel)">原味（盒）</label>
+            <input class="form-ctrl" id="inv-default-orig" type="number" min="0" max="99" value="3" oninput="updateTotalPreview()">
+          </div>
+          <div>
+            <label class="form-label" style="color:var(--matcha)">抹茶（盒）</label>
+            <input class="form-ctrl" id="inv-default-matcha" type="number" min="0" max="99" value="3" oninput="updateTotalPreview()">
+          </div>
+          <div>
+            <label class="form-label" style="color:var(--cocoa)">可可（盒）</label>
+            <input class="form-ctrl" id="inv-default-cocoa" type="number" min="0" max="99" value="3" oninput="updateTotalPreview()">
+          </div>
+          <div>
+            <label class="form-label" style="color:var(--blue)">每日總上限（盒）</label>
+            <input class="form-ctrl" id="inv-default-total" type="number" min="0" max="99" value="9">
+          </div>
+        </div>
+        <div id="inv-preview" style="margin-top:10px;font-size:12px;color:var(--ink-soft)">各口味加總 = 9 盒</div>
+        <button class="btn-save" style="margin-top:14px;width:100%" onclick="saveDefaultInv()">儲存預設設定</button>
+      </div>
+
+      <!-- 製作日行事曆 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:20px;margin-bottom:20px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">製作日行事曆</div>
+        <div style="font-size:11px;color:var(--ink-soft);margin-bottom:14px">每一列 = 一個製作日。上限欄直接填數字，失去焦點時自動儲存。灰色 = 沿用預設。</div>
+        <div id="inv-calendar"></div>
+      </div>
+
+      <!-- 已設定的日期列表 -->
+      <div id="inv-overrides-list"></div>
+
+      <div style="font-size:12px;color:var(--ink-soft)">儲存後訂購頁會立即更新。超過任一上限，顧客無法選擇該日期。</div>
+    </div>
+  </div>
+
+  <!-- ── 食材庫存 ── -->
+  <div class="tab-panel" id="tab-ingredients">
+    <div style="max-width:800px;margin:0 auto;padding:24px 0">
+      <div style="font-family:'DM Serif Display',serif;font-size:20px;margin-bottom:6px">食材庫存</div>
+      <div style="font-size:12px;color:var(--ink-soft);margin-bottom:24px">根據未出貨訂單自動計算需求，顯示補貨提醒</div>
+
+      <!-- 已完成製作至 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:16px 20px;margin-bottom:12px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <div style="font-size:13px;font-weight:600;white-space:nowrap">📅 已完成製作至</div>
+        <input class="form-ctrl" id="completed-until" type="date" style="width:160px" onchange="saveCompletedUntil()">
+        <div style="font-size:11px;color:var(--ink-soft)">庫存計算只看此日期之後的訂單</div>
+      </div>
+
+      <!-- 全蛋代替蛋黃開關 -->
+      <div style="background:#FFF8EC;border:1px solid #F0D5A8;border-radius:4px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none">
+          <div id="egg-toggle-wrap" onclick="toggleEggSub()" style="width:40px;height:22px;border-radius:11px;background:#ccc;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0">
+            <div id="egg-toggle-knob" style="width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,0.2)"></div>
+          </div>
+          <span style="font-size:13px;font-weight:600">目前用全蛋代替殺菌蛋黃</span>
+        </label>
+        <div style="font-size:11px;color:var(--ink-soft)">開啟時蛋黃用量合併到洗選蛋計算 · 買蛋黃液後再關閉</div>
+      </div>
+
+      <!-- 補貨警示 -->
+      <div id="ing-alerts" style="margin-bottom:20px"></div>
+
+      <!-- 食材庫存管理 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:20px;margin-bottom:20px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:13px;font-weight:600">🧾 食材清單</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-save" onclick="openIngModal()">＋ 新增食材</button>
+            <button onclick="resetIngredients()" style="padding:9px 14px;border:1px solid var(--rule);background:var(--paper-dark);border-radius:2px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink-soft)">↺ 重置食材</button>
+          </div>
+        </div>
+        <div id="ing-list"></div>
+      </div>
+
+      <!-- 補貨紀錄 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:20px;margin-bottom:20px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:14px">📝 補貨紀錄（最近20筆）</div>
+        <div id="restock-log"><div style="font-size:12px;color:var(--ink-soft)">尚無補貨紀錄</div></div>
+      </div>
+
+      <!-- 配方設定 -->
+      <div style="background:var(--paper-dark);border-radius:4px;padding:20px;margin-bottom:20px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:4px">📋 配方設定（10杯用量）</div>
+        <div style="font-size:11px;color:var(--ink-soft);margin-bottom:14px">直接輸入老師食譜的10杯用量，系統自動換算成每盒6杯</div>
+        <div id="ing-recipe"></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <button class="btn-save" style="flex:1" onclick="saveRecipe()">儲存配方</button>
+          <button onclick="resetRecipe()" style="padding:9px 16px;border:1px solid var(--rule);background:var(--paper-dark);border-radius:2px;cursor:pointer;font-family:inherit;font-size:12px;color:var(--ink-soft)">↺ 重置為預設配方</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- NEW MODAL -->
+<div class="modal-overlay" id="new-modal" onclick="if(event.target===this)closeNewModal()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">＋ 新增訂單</div>
+      <button class="modal-close" onclick="closeNewModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- 來源選擇 -->
+      <div class="form-row full" style="margin-bottom:4px">
+        <div class="form-group">
+          <label class="form-label">訂單來源</label>
+          <div style="display:flex;gap:8px">
+            <div id="src-pudding" onclick="setOrderSource('pudding')"
+              style="flex:1;padding:8px;border:2px solid var(--caramel);border-radius:6px;text-align:center;cursor:pointer;background:rgba(196,131,42,0.08);font-size:12px;font-weight:600;color:var(--caramel)">
+              🍮 布丁訂單
+            </div>
+            <div id="src-yixin" onclick="setOrderSource('yixin')"
+              style="flex:1;padding:8px;border:2px solid var(--rule);border-radius:6px;text-align:center;cursor:pointer;font-size:12px;font-weight:600;color:var(--ink-soft)">
+              🏫 一心專區
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="hidden" id="n-source" value="pudding">
+
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">姓名 *</label><input class="form-ctrl" id="n-name" placeholder="顧客姓名"></div>
+        <div class="form-group"><label class="form-label">電話</label><input class="form-ctrl" id="n-phone" placeholder="選填"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">收貨日期 *</label><input class="form-ctrl" id="n-date" type="date"></div>
+        <div class="form-group" id="n-delivery-group"><label class="form-label">配送方式</label>
+          <select class="form-ctrl" id="n-delivery" onchange="nrecalc()"><option value="宅配">宅配</option><option value="面交">面交</option></select>
+        </div>
+      </div>
+
+      <!-- 布丁盒裝品項 -->
+      <div id="n-pudding-items">
+        <div class="form-row full">
+          <div class="form-group">
+            <label class="form-label">品項數量（盒）</label>
+            <div class="flavor-inputs">
+              <div class="fi-group"><label class="form-label" style="color:var(--caramel)">原味</label><input class="form-ctrl" id="n-orig" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--matcha)">抹茶</label><input class="form-ctrl" id="n-matcha" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--cocoa)">可可</label><input class="form-ctrl" id="n-cocoa" type="number" min="0" value="0" oninput="nrecalc()"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 一心品項 -->
+      <div id="n-yixin-items" style="display:none">
+        <div style="font-size:11px;font-weight:600;color:var(--ink-soft);margin-bottom:8px;letter-spacing:1px">單杯</div>
+        <div class="form-row full" style="margin-bottom:12px">
+          <div class="form-group">
+            <div class="flavor-inputs">
+              <div class="fi-group"><label class="form-label" style="color:var(--caramel)">原味 $25</label><input class="form-ctrl" id="n-yi-orig-cup" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--cocoa)">可可 $30</label><input class="form-ctrl" id="n-yi-cocoa-cup" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--matcha)">抹茶 $35</label><input class="form-ctrl" id="n-yi-matcha-cup" type="number" min="0" value="0" oninput="nrecalc()"></div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:11px;font-weight:600;color:var(--ink-soft);margin-bottom:8px;letter-spacing:1px">十杯卡</div>
+        <div class="form-row full">
+          <div class="form-group">
+            <div class="flavor-inputs" style="flex-wrap:wrap">
+              <div class="fi-group"><label class="form-label" style="color:var(--caramel)">原味 $230</label><input class="form-ctrl" id="n-yi-orig-card" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--cocoa)">可可 $250</label><input class="form-ctrl" id="n-yi-cocoa-card" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--matcha)">抹茶 $300</label><input class="form-ctrl" id="n-yi-matcha-card" type="number" min="0" value="0" oninput="nrecalc()"></div>
+              <div class="fi-group"><label class="form-label" style="color:var(--blue)">綜合 $230</label><input class="form-ctrl" id="n-yi-mix-card" type="number" min="0" value="0" oninput="nrecalc()"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group" id="n-addr-group"><label class="form-label">地址</label><input class="form-ctrl" id="n-addr" placeholder="宅配必填"></div>
+        <div class="form-group"><label class="form-label">金額（自動）</label><input class="form-ctrl" id="n-total" readonly style="background:var(--paper-dark)"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">匯款末五碼</label><input class="form-ctrl" id="n-code" placeholder="選填"></div>
+        <div class="form-group"><label class="form-label">狀態</label>
+          <select class="form-ctrl" id="n-status">
+            <option value="pending">待確認</option>
+            <option value="paid">已確認</option>
+            <option value="shipped">已出貨</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group"><label class="form-label">備註</label><textarea class="form-ctrl" id="n-note" rows="2" style="resize:vertical" placeholder="選填"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeNewModal()">取消</button>
+      <button class="btn-save" onclick="saveNew()">新增訂單</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <div class="modal-title">編輯訂單</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="e-id">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">姓名</label><input class="form-ctrl" id="e-name"></div>
+        <div class="form-group"><label class="form-label">電話</label><input class="form-ctrl" id="e-phone"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">收貨日期</label><input class="form-ctrl" id="e-date" type="date"></div>
+        <div class="form-group"><label class="form-label">時間</label><input class="form-ctrl" id="e-time" placeholder="如 14:00 或 未指定"></div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group">
+          <label class="form-label">品項數量（盒）</label>
+          <div class="flavor-inputs">
+            <div class="fi-group"><label class="form-label" style="color:var(--caramel)">原味</label><input class="form-ctrl" id="e-orig" type="number" min="0" oninput="recalc()"></div>
+            <div class="fi-group"><label class="form-label" style="color:var(--matcha)">抹茶</label><input class="form-ctrl" id="e-matcha" type="number" min="0" oninput="recalc()"></div>
+            <div class="fi-group"><label class="form-label" style="color:var(--cocoa)">可可</label><input class="form-ctrl" id="e-cocoa" type="number" min="0" oninput="recalc()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">配送方式</label>
+          <select class="form-ctrl" id="e-delivery" onchange="recalc()"><option value="宅配">宅配</option><option value="面交">面交</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">金額（自動）</label><input class="form-ctrl" id="e-total" readonly style="background:var(--paper-dark)"></div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group"><label class="form-label">地址</label><input class="form-ctrl" id="e-addr"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">匯款末五碼</label><input class="form-ctrl" id="e-code"></div>
+        <div class="form-group"><label class="form-label">狀態</label>
+          <select class="form-ctrl" id="e-status">
+            <option value="pending">待確認匯款</option>
+            <option value="paid">已確認匯款</option>
+            <option value="shipped">已出貨</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group"><label class="form-label">Email（寄出貨通知用）</label><input class="form-ctrl" id="e-email" type="email" placeholder="選填"></div>
+      </div>
+      <div class="form-row full">
+        <div class="form-group"><label class="form-label">備註</label><textarea class="form-ctrl" id="e-note" rows="2" style="resize:vertical"></textarea></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn-save" onclick="saveEdit()">儲存修改</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PW='pudding2026';
+
+let orders=[];
+let maxPerDay = {orig:3, matcha:3, cocoa:3, total:9};
+let prodOverrides = {};
+
+const SEED_ORDERS=[
+  {id:'WD-OLD-001',ts:'2026-03-05 23:01',name:'謝強民',phone:'0922753230',date:'2026-03-14',time:'10:00',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'宜蘭凱旋國小',note:'',code:'74505',total:360,status:'paid'},
+  {id:'WD-OLD-002',ts:'2026-03-05 23:24',name:'Irene Chen怡如',phone:'0983542685',date:'2026-03-13',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'台北市文山區羅斯福路六段142巷9號14樓之2',note:'',code:'53685',total:1140,status:'paid'},
+  {id:'WD-OLD-003',ts:'2026-03-05 23:30',name:'陳彥潔',phone:'0939164957',date:'2026-03-13',time:'未指定',orig:2,cocoa:1,matcha:0,delivery:'宅配',address:'105台北市松山區八德路三段158巷20弄25號3樓',note:'',code:'41082',total:1110,status:'paid'},
+  // WD-OLD-004 林嘉涵 已取消
+  {id:'WD-OLD-005',ts:'2026-03-06 08:38',name:'方虹云',phone:'0963250867',date:'2026-03-29',time:'15:00',orig:1,cocoa:1,matcha:1,delivery:'面交',address:'宜蘭凱旋國小',note:'⚠️ 需附餐具（4歲+5歲男孩慶生）',code:'53584',total:1140,status:'paid'},
+  {id:'WD-OLD-006',ts:'2026-03-06 08:53',name:'陳展儀',phone:'0963575592',date:'2026-03-11',time:'10:00',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'新北市新店區永業路81巷60號5樓',note:'',code:'19188',total:1080,status:'paid'},
+  {id:'WD-OLD-007',ts:'2026-03-06 08:59',name:'潘雨柔',phone:'0972871230',date:'2026-03-11',time:'09:00',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'桃園市大園區環區西路567號11-1',note:'',code:'49165',total:1080,status:'paid'},
+  {id:'WD-OLD-008',ts:'2026-03-06 09:01',name:'文北辰',phone:'0910420205',date:'',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'台南市永康區中山南路296號3樓',note:'',code:'27916',total:1140,status:'paid'},
+  {id:'WD-OLD-009',ts:'2026-03-06 13:36',name:'游玉萍',phone:'0911895597',date:'2026-03-14',time:'15:00',orig:1,cocoa:0,matcha:1,delivery:'面交',address:'宜蘭凱旋國小',note:'⚠️ 抹茶可可各半→整為1盒混裝（共2盒）',code:'02885',total:750,status:'pending'},
+  {id:'WD-OLD-010',ts:'2026-03-06 13:51',name:'王信欽',phone:'0932715154',date:'2026-03-13',time:'14:00',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'台中市西區英才路530號15F-6',note:'',code:'67810',total:1080,status:'paid'},
+  {id:'WD-OLD-011',ts:'2026-03-06 13:56',name:'游唯溱',phone:'0981333711',date:'2026-03-14',time:'11:00',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'宜蘭凱旋國小',note:'',code:'52608',total:360,status:'paid'},
+  {id:'WD-OLD-012',ts:'2026-03-06 14:04',name:'李靜緹',phone:'0930825665',date:'2026-03-11',time:'未指定',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'新北市土城區亞洲路11巷1弄32號',note:'',code:'60045',total:1080,status:'paid'},
+  {id:'WD-OLD-013',ts:'2026-03-06 14:41',name:'邱書庭',phone:'0912523011',date:'2026-03-12',time:'12:00',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'97049花蓮市節約街2號',note:'日期已修正：5/12→3/12',code:'06261',total:1140,status:'paid'},
+  {id:'WD-OLD-014',ts:'2026-03-06 14:53',name:'葉怡孜',phone:'0988143807',date:'2026-03-17',time:'10:00',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'台中市南屯區五權西路二段8號六樓之16',note:'',code:'50592',total:1080,status:'paid'},
+  {id:'WD-OLD-015',ts:'2026-03-06 19:02',name:'林佳慧',phone:'0922307301',date:'2026-03-13',time:'18:00',orig:2,cocoa:1,matcha:0,delivery:'宅配',address:'新北市新店區二十張路28巷2號1樓',note:'',code:'04428',total:1110,status:'paid'},
+  {id:'WD-OLD-016',ts:'2026-03-06 21:21',name:'潘倩玉',phone:'0920271116',date:'2026-03-29',time:'未指定',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'宜蘭凱旋國小',note:'3/29或3/31皆可',code:'39901',total:360,status:'paid'},
+  {id:'WD-OLD-017',ts:'2026-03-06 23:27',name:'李佳珊',phone:'0986211698',date:'2026-03-10',time:'10:00',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'新北市板橋區縣民大道二段68號22樓（#3750）',note:'',code:'49057',total:1140,status:'shipped'},
+  {id:'WD-OLD-018',ts:'2026-03-07 11:47',name:'章荃溱',phone:'0926313443',date:'2026-03-11',time:'未指定',orig:2,cocoa:1,matcha:0,delivery:'宅配',address:'桃園市龜山區萬壽路二段48號',note:'',code:'72827',total:1110,status:'paid'},
+  {id:'WD-OLD-019',ts:'2026-03-07 17:41',name:'王金玫',phone:'0919319396',date:'2026-03-19',time:'未指定',orig:1,cocoa:1,matcha:0,delivery:'宅配',address:'桃園市桃園區中華路7-11德友極門市',note:'⚠️ 兩筆重複已合併；7-11店到店',code:'81705',total:750,status:'paid'},
+  {id:'WD-OLD-021',ts:'2026-03-07 20:15',name:'張寶珠',phone:'0929200099',date:'2026-03-26',time:'15:00',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'502彰化縣芬園鄉嘉東街785巷80號',note:'',code:'11245',total:1140,status:'paid'},
+  {id:'WD-OLD-022',ts:'2026-03-08 22:10',name:'林庭竹',phone:'0928075472',date:'2026-03-14',time:'14:00',orig:1,cocoa:0,matcha:1,delivery:'面交',address:'宜蘭凱旋國小',note:'',code:'00186',total:750,status:'paid'},
+  {id:'WD-OLD-023',ts:'2026-03-09 00:53',name:'翔媽',phone:'未填',date:'2026-03-14',time:'未指定',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'宜蘭凱旋國小',note:'',code:'面交',total:360,status:'pending'},
+  {id:'WD-OLD-024',ts:'2026-03-09 00:55',name:'潘可荃',phone:'0932020630',date:'2026-03-11',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'200基隆市仁愛區港西街6號4樓（海港大樓）海技科',note:'',code:'待確認',total:1140,status:'paid'},
+  {id:'WD-OLD-025',ts:'2026-03-09 01:50',name:'Jianing/佳寧',phone:'0921077853',date:'2026-03-11',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'台北市中正區羅斯福路二段2號13樓',note:'週一到週三',code:'待確認',total:1140,status:'paid'},
+  {id:'WD-OLD-026',ts:'2026-03-09 01:51',name:'胡雅涵',phone:'0928081092',date:'',time:'避開週三週日',orig:1,cocoa:0,matcha:1,delivery:'宅配',address:'花蓮市重慶路486號6樓之六',note:'避開週三週日',code:'待確認',total:750,status:'paid'},
+  {id:'WD-OLD-027',ts:'2026-03-09 01:52',name:'黃乙純',phone:'未填',date:'2026-03-15',time:'14:00',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'宜蘭全家（詳見備註）',note:'宜運全家',code:'待確認',total:360,status:'pending'},
+  {id:'WD-NEW-001',ts:'2026-03-07',name:'charlene lee',phone:'未填',date:'2026-03-07',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'面交',address:'宜蘭凱旋國小',note:'已完成面交 ✅',code:'已收',total:1140,status:'shipped'},
+  {id:'WD-NEW-002',ts:'2026-03-09',name:'呂智恩',phone:'0953588510',date:'',time:'未指定',orig:1,cocoa:0,matcha:1,delivery:'宅配',address:'台北市大安區臥龍街170號（東區特教中心）',note:'',code:'待確認',total:750,status:'paid'},
+  {id:'WD-NEW-003',ts:'2026-03-09',name:'廖怡婷',phone:'0921891563',date:'',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'宅配',address:'新竹縣竹北市勝利十三路82號2樓',note:'',code:'待確認',total:1140,status:'paid'},
+  {id:'WD-NEW-004',ts:'2026-03-09',name:'Kay',phone:'未填',date:'2026-03-14',time:'未指定',orig:3,cocoa:0,matcha:0,delivery:'宅配',address:'待補',note:'',code:'待確認',total:1080,status:'paid'},
+  {id:'WD-NEW-005',ts:'2026-03-09',name:'王欣棣(sandy)',phone:'未填',date:'2026-03-14',time:'未指定',orig:0,cocoa:1,matcha:0,delivery:'宅配',address:'待補',note:'',code:'待確認',total:390,status:'paid'},
+  {id:'WD-NEW-006',ts:'2026-03-09',name:'藍美惠',phone:'未填',date:'',time:'未指定',orig:1,cocoa:1,matcha:1,delivery:'面交',address:'台北（待約）',note:'混裝成3盒，3/10或3/13',code:'待確認',total:1140,status:'paid'},
+  {id:'WD-NEW-007',ts:'2026-03-09',name:'郭雅玲',phone:'未填',date:'',time:'未指定',orig:1,cocoa:0,matcha:0,delivery:'面交',address:'台北（待約）',note:'',code:'未收款',total:360,status:'pending'},
+];
+
+const schedule=[
+  {date:'3/9 (日)',label:'製作日（供明天出貨）',tags:['make'],orig:18,matcha:6,cocoa:6,furnace:'3爐',
+   meet:[],ship:['📦 明天 3/10 寄出 → 客戶 3/11 收到']},
+  {date:'3/10 (一)',label:'出貨日（客戶 3/11 收到）',tags:['ship'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[],ship:['陳展儀（新北新店）','潘雨柔（桃園）','李靜緹（新北土城）','潘可荃（基隆）','Jianing/佳寧（台北中正）','章荃溱（桃園龜山）','李佳珊（新北板橋）✅']},
+  {date:'3/11 (二)',label:'客戶到貨・製作下一批',tags:['make'],orig:12,matcha:12,cocoa:6,furnace:'3爐',
+   meet:[{name:'翔媽',time:'待約',place:'凱旋國小'}],
+   ship:[]},
+  {date:'3/11 (二)',label:'客戶到貨・製作下一批',tags:['make'],orig:12,matcha:12,cocoa:6,furnace:'3爐',
+   meet:[{name:'翔媽',time:'待約',place:'凱旋國小'}],
+   ship:[]},
+  {date:'3/12 (三)',label:'製作＋出貨',tags:['make','ship'],orig:6,matcha:6,cocoa:6,furnace:'2爐',
+   meet:[],ship:['邱書庭（花蓮）','文北辰（台南）']},
+  {date:'3/13 (四)',label:'出貨日',tags:['ship'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[],ship:['Irene Chen怡如（台北文山）','陳彥潔（台北松山）','王信欽（台中）','林佳慧（新北新店）','胡雅涵（花蓮）']},
+  {date:'3/14 (五)',label:'面交＋出貨',tags:['meet','ship'],orig:6,matcha:3,cocoa:3,furnace:'2爐',
+   meet:[
+     {name:'謝強民',time:'10:00',place:'凱旋國小'},
+     {name:'游玉萍',time:'15:00',place:'凱旋國小',warn:'⚠️ 混裝盒確認'},
+     {name:'游唯溱',time:'11:00',place:'凱旋國小'},
+     {name:'翔媽',time:'待約',place:'凱旋國小'},
+     {name:'林庭竹',time:'14:00',place:'凱旋國小'},
+   ],
+   ship:['Kay（待地址補全）','王欣棣 sandy（待地址補全）']},
+  {date:'3/15 (六)',label:'面交',tags:['meet'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[{name:'黃乙純',time:'14:00',place:'宜運全家',warn:'⚠️ 確認地點'}],ship:[]},
+  {date:'3/19 (三)',label:'出貨',tags:['ship'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[],ship:['王金玫（桃園7-11德友極）']},
+  {date:'3/26 (四)',label:'出貨',tags:['ship'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[],ship:['張寶珠（彰化芬園）']},
+  {date:'3/29 (六)',label:'面交',tags:['meet'],orig:0,matcha:0,cocoa:0,furnace:'—',
+   meet:[{name:'方虹云',time:'15:00',place:'凱旋國小',warn:'⚠️ 帶餐具'},{name:'潘倩玉',time:'待定',place:'凱旋國小',warn:'或3/31(二)'}],ship:[]},
+];
+
+// ── Firebase ──
+let db = null;
+try {
+  firebase.initializeApp({ databaseURL: 'https://whitedessert-default-rtdb.asia-southeast1.firebasedatabase.app' });
+  db = firebase.database();
+} catch(e) {
+  console.warn('Firebase init failed:', e);
+}
+
+// ── persist ──
+function save(){
+  // 不需要了，直接寫 Firebase
+}
+function load(){
+  // 不需要了，用 Firebase listener
+}
+
+// 把現有 33 筆訂單寫入 Firebase（只在第一次空的時候）
+async function seedIfEmpty(){
+  const snap = await db.ref('orders').once('value');
+  if(snap.exists()) return; // 已有資料，不覆蓋
+  const updates = {};
+  SEED_ORDERS.forEach(o => { updates['orders/'+o.id] = o; });
+  await db.ref().update(updates);
+  showToast('✓ 現有訂單已匯入 Firebase');
+}
+
+async function seedSettings(){
+  const snap = await db.ref('settings/maxPerDay').once('value');
+  if(!snap.exists()){
+    await db.ref('settings/maxPerDay').set({orig:3, matcha:3, cocoa:3, total:9});
+  }
+}
+
+// 啟動 Firebase 即時監聽
+function startFirebaseListener(){
+  db.ref('settings/maxPerDay').on('value', snap => {
+    if(snap.val()) maxPerDay = snap.val();
+    renderTable(); renderSchedule();
+  });
+  db.ref('settings/prodOverrides').on('value', snap => {
+    prodOverrides = snap.val() || {};
+    renderSchedule();
+  });
+  db.ref('orders').on('value', snap => {
+    orders = [];
+    snap.forEach(child => { orders.push(child.val()); });
+    orders.sort((a,b)=>(a.ts||'').localeCompare(b.ts||''));
+    renderStats(); renderTable(); renderDaily(); renderSchedule();
+  });
+}
+
+const UN='admin';
+// ── login ──
+function doLogin(){
+  const un=document.getElementById('un-input').value;
+  const pw=document.getElementById('pw-input').value;
+  if(un===UN && pw===PW){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('main-screen').style.display='block';
+    initFilters();
+    document.getElementById('topbar-date').textContent=new Date().toLocaleDateString('zh-TW');
+    if(db){
+      seedIfEmpty().then(()=> startFirebaseListener());
+      seedSettings();
+    } else {
+      // Firebase 無法連線，使用本地 SEED 資料
+      orders = JSON.parse(JSON.stringify(SEED_ORDERS));
+      renderStats(); renderTable(); renderDaily(); renderSchedule();
+      showToast('⚠️ 離線模式：無法連線 Firebase，顯示本地資料');
+    }
+    renderSchedule();
+  }else{document.getElementById('login-err').textContent='帳號或密碼錯誤';}
+}
+function logout(){
+  db.ref('orders').off(); // 停止監聽
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('main-screen').style.display='none';
+  document.getElementById('pw-input').value='';
+}
+
+// ── stats ──
+function renderStats(){
+  const t=orders.length,p=orders.filter(o=>o.status==='pending').length,pd=orders.filter(o=>o.status==='paid').length,sh=orders.filter(o=>o.status==='shipped').length;
+  const rev=orders.filter(o=>o.status!=='pending').reduce((a,o)=>a+o.total,0);
+  const boxes=orders.filter(o=>o.status!=='pending').reduce((a,o)=>a+o.orig+o.matcha+o.cocoa,0);
+  document.getElementById('stats-bar').innerHTML=`
+    <div class="stat-item"><div class="stat-value">${t}</div><div class="stat-label">總訂單</div></div>
+    <div class="stat-item"><div class="stat-value" style="color:var(--red)">${p}</div><div class="stat-label">待確認匯款</div></div>
+    <div class="stat-item"><div class="stat-value" style="color:var(--matcha)">${pd}</div><div class="stat-label">已確認匯款</div></div>
+    <div class="stat-item"><div class="stat-value" style="color:var(--blue)">${sh}</div><div class="stat-label">已出貨</div></div>
+    <div class="stat-item"><div class="stat-value" style="color:var(--caramel)">NT$${rev.toLocaleString()}</div><div class="stat-label">已確認金額</div></div>
+    <div class="stat-item"><div class="stat-value">${boxes}</div><div class="stat-label">確認盒數</div></div>`;
+}
+
+function initFilters(){
+  const dates=[...new Set(orders.map(o=>o.date).filter(Boolean))].sort();
+  const ddSel=document.getElementById('dd-date');
+  ddSel.innerHTML='<option value="">全部日期</option>';
+  dates.forEach(d=>{const o=document.createElement('option');o.value=d;o.textContent=d;ddSel.appendChild(o);});
+}
+function switchTab(n,btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');document.getElementById('tab-'+n).classList.add('active');
+  if(n==='inventory') loadInvSettings();
+  if(n==='ingredients') loadIngredients();
+}
+
+function loadInvSettings(){
+  db.ref('settings/maxPerDay').once('value').then(snap => {
+    const v = snap.val();
+    if(v){
+      document.getElementById('inv-default-orig').value   = v.orig   ?? 3;
+      document.getElementById('inv-default-matcha').value = v.matcha ?? 3;
+      document.getElementById('inv-default-cocoa').value  = v.cocoa  ?? 3;
+      document.getElementById('inv-default-total').value  = v.total  ?? 9;
+    }
+    updateTotalPreview();
+  });
+  db.ref('settings/prodOverrides').once('value').then(snap => {
+    const overrides = snap.val() || {};
+    renderInvCalendar(overrides);
+    renderInvOverrides(overrides);
+  });
+}
+
+function renderInvOverrides(overrides){
+  // 行事曆已取代舊列表，保留供相容性
+}
+
+// ═══════════════════════════════════════
+// 🥛 食材庫存模組
+// ═══════════════════════════════════════
+
+// 預設食材（首次使用時寫入 Firebase）
+const DEFAULT_INGREDIENTS = [
+  {id:'milk',       name:'鮮奶',        unit:'g', stock:0, warnDays:2},
+  {id:'cream',      name:'動物鮮奶油',  unit:'g', stock:0, warnDays:2},
+  {id:'egg',        name:'洗選蛋',      unit:'g', stock:0, warnDays:1},
+  {id:'egg_yolk',   name:'殺菌蛋黃',   unit:'g', stock:0, warnDays:1},
+  {id:'sugar',      name:'上白糖',      unit:'g', stock:0, warnDays:3},
+  {id:'matcha',     name:'抹茶粉',      unit:'g', stock:0, warnDays:3},
+  {id:'cocoa',      name:'可可粉',      unit:'g', stock:0, warnDays:3},
+  {id:'chocolate',  name:'調溫黑巧克力', unit:'g', stock:0, warnDays:3},
+];
+
+// 每盒配方（6杯 = 10杯食譜 × 6/10）
+// 原味：日式昭和布丁
+// 抹茶：小山園食譜（一般抹茶粉替代）
+// 可可：摩卡可可烤布蕾
+// 配方存的是「10杯」用量（老師食譜原始數字），計算時自動換算成每盒6杯
+const DEFAULT_RECIPE = {
+  original: {milk:550, cream:175, egg:250, egg_yolk:45, sugar:100},
+  matcha:   {milk:400, cream:400, egg:50,  egg_yolk:180, sugar:80, matcha:18},
+  cocoa:    {milk:400, cream:350, egg:50,  egg_yolk:150, sugar:90, chocolate:50, cocoa:15},
+};
+
+let ingData = {};
+let recipeData = {};
+let completedUntil = '';
+let eggSubstitute = true; // 預設開啟：全蛋代替蛋黃
+
+function loadIngredients(){
+  Promise.all([
+    db.ref('settings/ingredients').once('value'),
+    db.ref('settings/recipe').once('value'),
+    db.ref('settings/completedUntil').once('value'),
+    db.ref('settings/eggSubstitute').once('value'),
+  ]).then(([ingSnap, recSnap, cuSnap, eggSnap]) => {
+    if(!ingSnap.val()){
+      const defaults = {};
+      DEFAULT_INGREDIENTS.forEach(i => { defaults[i.id] = {...i}; delete defaults[i.id].id; });
+      db.ref('settings/ingredients').set(defaults);
+      ingData = defaults;
+    } else {
+      ingData = ingSnap.val();
+    }
+    if(!recSnap.val()){
+      db.ref('settings/recipe').set(DEFAULT_RECIPE);
+      recipeData = DEFAULT_RECIPE;
+    } else {
+      recipeData = recSnap.val();
+    }
+    completedUntil = cuSnap.val() || '';
+    const el = document.getElementById('completed-until');
+    if(el) el.value = completedUntil;
+    // 蛋黃替代：null 時預設 true
+    eggSubstitute = eggSnap.val() === null ? true : eggSnap.val();
+    renderEggToggle();
+    renderIngAll();
+    renderRestockLog();
+  });
+}
+
+function renderEggToggle(){
+  const wrap = document.getElementById('egg-toggle-wrap');
+  const knob = document.getElementById('egg-toggle-knob');
+  if(!wrap || !knob) return;
+  wrap.style.background = eggSubstitute ? 'var(--caramel)' : '#ccc';
+  knob.style.left = eggSubstitute ? '20px' : '2px';
+}
+
+function toggleEggSub(){
+  eggSubstitute = !eggSubstitute;
+  db.ref('settings/eggSubstitute').set(eggSubstitute).then(()=>{
+    renderEggToggle();
+    showToast(eggSubstitute ? '✅ 全蛋代替模式開啟' : '✅ 蛋黃分開計算');
+    renderIngAll();
+  });
+}
+
+function saveCompletedUntil(){
+  const val = document.getElementById('completed-until').value;
+  completedUntil = val;
+  db.ref('settings/completedUntil').set(val).then(()=>{
+    showToast(`✅ 已設定完成製作至 ${val}`);
+    renderIngAll();
+  });
+}
+
+function renderIngAll(){
+  renderIngAlerts();
+  renderIngList();
+  renderIngRecipe();
+}
+
+// ── 計算未出貨訂單的食材需求 ──
+function calcDemand(){
+  const pending = orders.filter(o => o.status !== 'shipped' && o.status !== 'cancelled');
+  const demand = {}; // {ingId: totalAmount}
+  Object.keys(ingData).forEach(id => demand[id] = 0);
+
+  pending.forEach(o => {
+    ['original','matcha','cocoa'].forEach(flavor => {
+      const qty = flavor==='original'? (o.orig||0) : flavor==='matcha'? (o.matcha||0) : (o.cocoa||0);
+      if(!qty) return;
+      const recipe = (recipeData[flavor] || {});
+      Object.entries(recipe).forEach(([ingId, amt]) => {
+        const use = amt * qty * 6 / 10;
+        // 全蛋代替模式：蛋黃用量合併到洗選蛋
+        const targetId = (eggSubstitute && ingId === 'egg_yolk') ? 'egg' : ingId;
+        if(demand[targetId] !== undefined) demand[targetId] += use;
+        else demand[targetId] = use;
+      });
+    });
+  });
+  return demand;
+}
+
+// ── 補貨警示 ──
+function renderIngAlerts(){
+  const el = document.getElementById('ing-alerts');
+  if(!el) return;
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const warnUntil = new Date(today); warnUntil.setDate(today.getDate()+2);
+
+  const pending = orders.filter(o => o.status!=='shipped' && o.status!=='cancelled' && o.date);
+
+  // 從「已完成製作至」的隔天開始算，沒設定則從今天
+  const startDate = new Date(completedUntil || today);
+  if(completedUntil) startDate.setDate(startDate.getDate() + 1);
+  const startStr = startDate.toISOString().slice(0,10);
+
+  const allProdDates = [...new Set(pending.map(o=>{
+    const offset = o.delivery==='面交' ? -1 : -2;
+    const d = new Date(o.date); d.setDate(d.getDate()+offset);
+    return d.toISOString().slice(0,10);
+  }))].filter(pd => pd >= startStr).sort();
+
+  const urgentSet = new Set(allProdDates.filter(pd => {
+    const d = new Date(pd); d.setHours(0,0,0,0);
+    return d >= today && d <= warnUntil;
+  }));
+
+  if(!urgentSet.size){
+    el.innerHTML = `<div style="background:#e8f5ee;border:1px solid #b8dfc9;border-radius:4px;padding:12px 16px;font-size:12px;color:#3d7a55;">✅ 未來2天內沒有製作排程</div>`;
+    return;
+  }
+
+  // 滾動計算庫存，找出 2 天內的缺口
+  let rollingStock = {};
+  Object.keys(ingData).forEach(id => rollingStock[id] = ingData[id].stock||0);
+
+  const alerts = [];
+
+  allProdDates.forEach(pd => {
+    const boxes = {orig:0, matcha:0, cocoa:0};
+    pending.forEach(o => {
+      const offset = o.delivery==='面交' ? -1 : -2;
+      const d = new Date(o.date); d.setDate(d.getDate()+offset);
+      if(d.toISOString().slice(0,10)===pd){
+        boxes.orig   += o.orig   || 0;
+        boxes.matcha += o.matcha || 0;
+        boxes.cocoa  += o.cocoa  || 0;
+      }
+    });
+    const dayDemand = {};
+    Object.keys(ingData).forEach(id => dayDemand[id]=0);
+    [['original',boxes.orig],['matcha',boxes.matcha],['cocoa',boxes.cocoa]].forEach(([f,q])=>{
+      if(!q) return;
+      Object.entries(recipeData[f]||{}).forEach(([id,amt])=>{
+        const use = amt*q*6/10;
+        const targetId = (eggSubstitute && id==='egg_yolk') ? 'egg' : id;
+        dayDemand[targetId]=(dayDemand[targetId]||0)+use;
+      });
+    });
+    if(urgentSet.has(pd)){
+      const shortages = Object.entries(dayDemand)
+        .filter(([id,needed])=>needed>0 && (rollingStock[id]||0)<needed)
+        .map(([id,needed])=>({
+          name:(ingData[id]||{name:id}).name,
+          short:+(needed-(rollingStock[id]||0)).toFixed(0),
+          unit:(ingData[id]||{unit:''}).unit,
+        }));
+      const d = new Date(pd);
+      const wd=['日','一','二','三','四','五','六'];
+      alerts.push({ dateLabel:`${d.getMonth()+1}/${d.getDate()}（週${wd[d.getDay()]}）`, shortages, totalBoxes:boxes.orig+boxes.matcha+boxes.cocoa });
+    }
+    Object.keys(dayDemand).forEach(id => { rollingStock[id]=Math.max(0,(rollingStock[id]||0)-(dayDemand[id]||0)); });
+  });
+
+  const hasShortage = alerts.some(a=>a.shortages.length>0);
+  const urgentList = [...urgentSet].join('、');
+
+  if(!hasShortage){
+    el.innerHTML = `<div style="background:#e8f5ee;border:1px solid #b8dfc9;border-radius:4px;padding:12px 16px;font-size:12px;color:#3d7a55;">✅ 未來2天食材充足（製作日：${urgentList}）</div>`;
+    return;
+  }
+
+  el.innerHTML = `
+    <div style="background:#fdeaea;border:1px solid #f5c0c0;border-radius:4px;padding:14px 16px;">
+      <div style="font-size:12px;font-weight:600;color:var(--red);margin-bottom:10px">⚠️ 未來2天食材不足，請盡快補貨</div>
+      ${alerts.filter(a=>a.shortages.length>0).map(a=>`
+        <div style="margin-bottom:10px">
+          <div style="font-size:12px;font-weight:600;color:var(--ink);margin-bottom:5px">${a.dateLabel} 製作（共${a.totalBoxes}盒）</div>
+          ${a.shortages.map(s=>`
+            <div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 10px;background:rgba(224,112,112,0.08);border-radius:4px;margin-bottom:2px">
+              <span>${s.name}</span>
+              <span style="color:var(--red);font-weight:600">缺 ${s.short} ${s.unit}</span>
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>`;
+}
+
+
+// ── 食材清單 ──
+function renderIngList(){
+  const el = document.getElementById('ing-list');
+  const keys = Object.keys(ingData);
+  if(!keys.length){ el.innerHTML='<div style="font-size:12px;color:var(--ink-soft)">尚無食材，請新增</div>'; return; }
+
+  el.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--rule)">
+          <th style="padding:7px 10px;text-align:left;color:var(--ink-soft)">食材</th>
+          <th style="padding:7px 6px;text-align:center;color:var(--ink-soft)">單位</th>
+          <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">現有庫存</th>
+          <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">提前補貨(天)</th>
+          <th style="padding:7px 6px;text-align:center;color:var(--ink-soft)">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${keys.map(id => {
+          const ing = ingData[id];
+          return `<tr style="border-bottom:1px solid var(--rule)">
+            <td style="padding:7px 10px;font-weight:500">${ing.name}</td>
+            <td style="padding:7px 6px;text-align:center;color:var(--ink-soft)">${ing.unit}</td>
+            <td style="padding:7px 6px;text-align:right">
+              <input type="number" min="0" value="${ing.stock||0}"
+                onblur="saveIngField('${id}','stock',this.value)"
+                onkeydown="if(event.key==='Enter')this.blur()"
+                style="width:70px;padding:3px 6px;border:1.5px solid var(--rule);border-radius:4px;text-align:right;font-size:12px;font-family:inherit;outline:none;">
+              ${ing.unit}
+            </td>
+            <td style="padding:7px 6px;text-align:right">
+              <input type="number" min="1" max="30" value="${ing.warnDays||2}"
+                onblur="saveIngField('${id}','warnDays',this.value)"
+                onkeydown="if(event.key==='Enter')this.blur()"
+                style="width:50px;padding:3px 6px;border:1.5px solid var(--rule);border-radius:4px;text-align:center;font-size:12px;font-family:inherit;outline:none;">
+            </td>
+            <td style="padding:7px 6px;text-align:center;white-space:nowrap">
+              <button onclick="openRestockModal('${id}')" style="border:none;background:var(--caramel);color:#fff;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px;font-family:inherit;margin-right:4px">＋補貨</button>
+              <button onclick="delIngredient('${id}')" style="border:none;background:none;cursor:pointer;color:var(--ink-soft);font-size:13px" title="刪除">🗑</button>
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+// ── 配方設定 ──
+function renderIngRecipe(){
+  const el = document.getElementById('ing-recipe');
+  const flavors = [{id:'original',label:'原味',color:'var(--caramel)'},{id:'matcha',label:'抹茶',color:'var(--matcha)'},{id:'cocoa',label:'可可',color:'var(--cocoa)'}];
+  const ingKeys = Object.keys(ingData);
+
+  el.innerHTML = `
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead>
+        <tr style="border-bottom:2px solid var(--rule)">
+          <th style="padding:7px 10px;text-align:left;color:var(--ink-soft)">食材</th>
+          ${flavors.map(f=>`<th style="padding:7px 10px;text-align:center;color:${f.color};font-weight:600">${f.label}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${ingKeys.map(id => {
+          const ing = ingData[id];
+          return `<tr style="border-bottom:1px solid var(--rule)">
+            <td style="padding:7px 10px;font-weight:500">${ing.name} <span style="color:var(--ink-soft);font-weight:400">(${ing.unit})</span></td>
+            ${flavors.map(f => {
+              const val = (recipeData[f.id]||{})[id] || '';
+              return `<td style="padding:6px 10px;text-align:center">
+                <input type="number" min="0" id="rec-${f.id}-${id}" value="${val}" placeholder="0"
+                  style="width:60px;padding:4px 6px;border:1.5px solid var(--rule);border-radius:4px;text-align:center;font-size:12px;font-family:inherit;outline:none;">
+              </td>`;
+            }).join('')}
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function saveRecipe(){
+  const flavors = ['original','matcha','cocoa'];
+  const ingKeys = Object.keys(ingData);
+  const newRecipe = {};
+  flavors.forEach(f => {
+    newRecipe[f] = {};
+    ingKeys.forEach(id => {
+      const val = +document.getElementById(`rec-${f}-${id}`)?.value || 0;
+      if(val > 0) newRecipe[f][id] = val;
+    });
+  });
+  db.ref('settings/recipe').set(newRecipe).then(()=>{
+    recipeData = newRecipe;
+    showToast('✅ 配方已儲存');
+    renderIngAll();
+  });
+}
+
+function resetRecipe(){
+  if(!confirm('確定重置為預設配方？現有配方將被覆蓋。')) return;
+  db.ref('settings/recipe').set(DEFAULT_RECIPE).then(()=>{
+    recipeData = JSON.parse(JSON.stringify(DEFAULT_RECIPE));
+    showToast('✅ 已重置為預設配方');
+    renderIngAll();
+  });
+}
+
+function resetIngredients(){
+  if(!confirm('確定重置食材清單？會補上缺少的食材，並更新現有食材的單位名稱（庫存數字不變）。')) return;
+  const updates = {};
+  DEFAULT_INGREDIENTS.forEach(i => {
+    const {id, ...data} = i;
+    if(!ingData[id]){
+      // 補上缺少的食材
+      updates[id] = data;
+      ingData[id] = data;
+    } else {
+      // 已有的：只更新名稱和單位，不動庫存
+      if(ingData[id].unit !== data.unit || ingData[id].name !== data.name){
+        updates[id] = {...ingData[id], name: data.name, unit: data.unit};
+        ingData[id].name = data.name;
+        ingData[id].unit = data.unit;
+      }
+    }
+  });
+  if(!Object.keys(updates).length){
+    showToast('✅ 食材清單已是最新');
+    return;
+  }
+  db.ref('settings/ingredients').update(updates).then(()=>{
+    showToast(`✅ 食材清單已更新`);
+    renderIngAll();
+  });
+}
+
+function saveIngField(id, field, val){
+  ingData[id][field] = +val;
+  db.ref('settings/ingredients/'+id+'/'+field).set(+val).then(()=>{
+    showToast(`✅ ${ingData[id].name} 已更新`);
+    renderIngAll();
+  });
+}
+
+function delIngredient(id){
+  if(!confirm(`確定刪除「${ingData[id].name}」？`)) return;
+  delete ingData[id];
+  db.ref('settings/ingredients/'+id).remove().then(()=>{
+    showToast('🗑 已刪除');
+    renderIngAll();
+  });
+}
+
+// ── 新增食材 Modal ──
+function openIngModal(){
+  const overlay = document.createElement('div');
+  overlay.id = 'ing-modal-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;display:flex;align-items:center;justify-content:center;';
+  overlay.onclick = e => { if(e.target===overlay) overlay.remove(); };
+  overlay.innerHTML = `
+    <div style="background:var(--paper);border-radius:4px;padding:28px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+      <div style="font-size:15px;font-weight:600;margin-bottom:18px">新增食材</div>
+      <div style="display:grid;gap:10px">
+        <div><label class="form-label">食材名稱</label><input class="form-ctrl" id="ing-new-name" placeholder="例：鮮奶"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div><label class="form-label">單位</label><input class="form-ctrl" id="ing-new-unit" placeholder="ml / g / 顆"></div>
+          <div><label class="form-label">現有庫存</label><input class="form-ctrl" id="ing-new-stock" type="number" min="0" placeholder="0"></div>
+        </div>
+        <div>
+          <label class="form-label">提前補貨提醒(天)</label>
+          <input class="form-ctrl" id="ing-new-warn" type="number" min="1" max="30" placeholder="2">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <button class="btn-save" style="flex:1" onclick="saveNewIngredient()">新增</button>
+        <button onclick="document.getElementById('ing-modal-overlay').remove()" style="padding:9px 18px;border:1px solid var(--rule);background:var(--paper-dark);border-radius:2px;cursor:pointer;font-family:inherit;font-size:12px">取消</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function saveNewIngredient(){
+  const name  = document.getElementById('ing-new-name').value.trim();
+  const unit  = document.getElementById('ing-new-unit').value.trim();
+  const stock = +document.getElementById('ing-new-stock').value || 0;
+  const warn  = +document.getElementById('ing-new-warn').value  || 2;
+  if(!name){ showToast('請填寫食材名稱'); return; }
+  const id = 'ing_' + Date.now();
+  ingData[id] = {name, unit, stock, warnDays:warn};
+  db.ref('settings/ingredients/'+id).set(ingData[id]).then(()=>{
+    showToast(`✅ 已新增「${name}」`);
+    document.getElementById('ing-modal-overlay').remove();
+    renderIngAll();
+  });
+}
+
+// ── 補貨 Modal ──
+function openRestockModal(id){
+  const ing = ingData[id];
+  const isEgg = (id === 'egg'); // 洗選蛋才顯示顆數換算
+  const overlay = document.createElement('div');
+  overlay.id = 'restock-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:999;display:flex;align-items:center;justify-content:center;';
+  overlay.onclick = e => { if(e.target===overlay) overlay.remove(); };
+  overlay.innerHTML = `
+    <div style="background:var(--paper);border-radius:4px;padding:28px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,0.15);">
+      <div style="font-size:15px;font-weight:600;margin-bottom:4px">補貨：${ing.name}</div>
+      <div style="font-size:11px;color:var(--ink-soft);margin-bottom:18px">現有庫存：${ing.stock||0} ${ing.unit}</div>
+      <div style="display:grid;gap:10px">
+        ${isEgg ? `
+        <div>
+          <label class="form-label">買了幾顆蛋</label>
+          <div style="display:flex;align-items:center;gap:8px">
+            <input class="form-ctrl" id="restock-egg-count" type="number" min="1" placeholder="0"
+              oninput="calcEggGrams()" style="flex:1">
+            <span style="font-size:12px;color:var(--ink-soft);white-space:nowrap">顆 × 55g =</span>
+            <input class="form-ctrl" id="restock-qty" type="number" min="1" placeholder="0"
+              oninput="calcRestockUnit('${id}')" style="width:80px">
+            <span style="font-size:12px;color:var(--ink-soft)">g</span>
+          </div>
+          <div style="font-size:10px;color:var(--ink-soft);margin-top:4px">也可以直接填克數</div>
+        </div>` : `
+        <div>
+          <label class="form-label">補貨數量（${ing.unit}）</label>
+          <input class="form-ctrl" id="restock-qty" type="number" min="1" placeholder="0" oninput="calcRestockUnit('${id}')">
+        </div>`}
+        <div>
+          <label class="form-label">本次採購金額（NT$）</label>
+          <input class="form-ctrl" id="restock-total-cost" type="number" min="0" step="1" placeholder="選填" oninput="calcRestockUnit('${id}')">
+        </div>
+        <div id="restock-unit-preview" style="font-size:11px;color:var(--ink-soft);background:var(--paper-dark);border-radius:4px;padding:8px 10px;display:none"></div>
+        <div>
+          <label class="form-label">備註（選填）</label>
+          <input class="form-ctrl" id="restock-note" placeholder="例：家樂福、好市多">
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:18px">
+        <button class="btn-save" style="flex:1;background:var(--caramel)" onclick="saveRestock('${id}')">確認補貨</button>
+        <button onclick="document.getElementById('restock-overlay').remove()" style="padding:9px 18px;border:1px solid var(--rule);background:var(--paper-dark);border-radius:2px;cursor:pointer;font-family:inherit;font-size:12px">取消</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  setTimeout(()=>document.getElementById(isEgg?'restock-egg-count':'restock-qty').focus(), 100);
+}
+
+function calcEggGrams(){
+  const count = +document.getElementById('restock-egg-count').value || 0;
+  const grams = count * 55;
+  document.getElementById('restock-qty').value = grams || '';
+  calcRestockUnit('egg');
+}
+
+function calcRestockUnit(id){
+  const qty   = +document.getElementById('restock-qty').value || 0;
+  const total = +document.getElementById('restock-total-cost').value || 0;
+  const prev  = document.getElementById('restock-unit-preview');
+  if(qty && total){
+    const unit = total / qty;
+    prev.style.display = 'block';
+    prev.textContent = `自動計算單價：NT$${unit.toFixed(2)} / ${ingData[id].unit}`;
+  } else {
+    prev.style.display = 'none';
+  }
+}
+
+function saveRestock(id){
+  const qty       = +document.getElementById('restock-qty').value || 0;
+  const totalCost = +document.getElementById('restock-total-cost').value || 0;
+  const note      = document.getElementById('restock-note').value.trim();
+  if(!qty){ showToast('請填寫補貨數量'); return; }
+
+  const unitCost = (qty && totalCost) ? +(totalCost / qty).toFixed(4) : 0;
+  const ing = ingData[id];
+  const newStock = (ing.stock||0) + qty;
+  const ts = new Date().toISOString();
+  const record = { ingId:id, ingName:ing.name, unit:ing.unit, qty,
+    totalCost, unitCost, note, ts,
+    stockBefore: ing.stock||0, stockAfter: newStock };
+
+  const updates = {};
+  updates['settings/ingredients/'+id+'/stock'] = newStock;
+  updates['settings/restockLog/'+Date.now()] = record;
+
+  db.ref().update(updates).then(()=>{
+    ingData[id].stock = newStock;
+    showToast(`✅ ${ing.name} +${qty}${ing.unit}${totalCost?' · NT$'+totalCost:''}`);
+    document.getElementById('restock-overlay').remove();
+    renderIngAll();
+    renderRestockLog();
+  });
+}
+
+// ── 補貨紀錄 ──
+function renderRestockLog(){
+  const el = document.getElementById('restock-log');
+  if(!el) return;
+  db.ref('settings/restockLog').orderByChild('ts').limitToLast(20).once('value').then(snap=>{
+    const records = [];
+    snap.forEach(c => records.unshift(c.val())); // 最新的在前
+    if(!records.length){
+      el.innerHTML = '<div style="font-size:12px;color:var(--ink-soft)">尚無補貨紀錄</div>';
+      return;
+    }
+    el.innerHTML = `
+      <table style="width:100%;border-collapse:collapse;font-size:12px">
+        <thead>
+          <tr style="border-bottom:2px solid var(--rule)">
+            <th style="padding:7px 10px;text-align:left;color:var(--ink-soft)">時間</th>
+            <th style="padding:7px 6px;text-align:left;color:var(--ink-soft)">食材</th>
+            <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">補貨量</th>
+            <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">單價</th>
+            <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">進貨金額</th>
+            <th style="padding:7px 6px;text-align:right;color:var(--ink-soft)">補貨後庫存</th>
+            <th style="padding:7px 6px;text-align:left;color:var(--ink-soft)">備註</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${records.map(r=>{
+            const d = new Date(r.ts);
+            const dateStr = `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            return `<tr style="border-bottom:1px solid var(--rule)">
+              <td style="padding:7px 10px;color:var(--ink-soft)">${dateStr}</td>
+              <td style="padding:7px 6px;font-weight:500">${r.ingName}</td>
+              <td style="padding:7px 6px;text-align:right;color:var(--caramel);font-weight:600">+${r.qty} ${r.unit}</td>
+              <td style="padding:7px 6px;text-align:right;color:var(--ink-soft)">${r.unitCost ? 'NT$'+r.unitCost : '—'}</td>
+              <td style="padding:7px 6px;text-align:right;color:var(--caramel);font-weight:500">${r.totalCost ? 'NT$'+Math.round(r.totalCost) : '—'}</td>
+              <td style="padding:7px 6px;text-align:right;color:var(--matcha)">${r.stockAfter} ${r.unit}</td>
+              <td style="padding:7px 6px;color:var(--ink-soft)">${r.note||'—'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  });
+}
+
+function updateTotalPreview(){
+  const o = +document.getElementById('inv-default-orig').value||0;
+  const m = +document.getElementById('inv-default-matcha').value||0;
+  const c = +document.getElementById('inv-default-cocoa').value||0;
+  document.getElementById('inv-preview').textContent = `各口味加總 = ${o+m+c} 盒`;
+}
+
+function saveDefaultInv(){
+  const orig   = +document.getElementById('inv-default-orig').value  || 0;
+  const matcha = +document.getElementById('inv-default-matcha').value || 0;
+  const cocoa  = +document.getElementById('inv-default-cocoa').value  || 0;
+  const total  = +document.getElementById('inv-default-total').value  || 9;
+  db.ref('settings/maxPerDay').set({orig, matcha, cocoa, total}).then(()=>{
+    showToast(`✅ 原味${orig} / 抹茶${matcha} / 可可${cocoa} / 總計上限${total}盒`);
+  });
+}
+
+function saveDateInv(){
+  const date = document.getElementById('inv-date').value;
+  if(!date){ showToast('請選擇日期'); return; }
+  const orig  = document.getElementById('inv-date-orig').value;
+  const matcha= document.getElementById('inv-date-matcha').value;
+  const cocoa = document.getElementById('inv-date-cocoa').value;
+  const total = document.getElementById('inv-date-total').value;
+  const entry = {};
+  if(orig  !=='') entry.orig   = +orig;
+  if(matcha!=='') entry.matcha = +matcha;
+  if(cocoa !=='') entry.cocoa  = +cocoa;
+  if(total !=='') entry.total  = +total;
+  if(!Object.keys(entry).length){ showToast('請至少填一個數值'); return; }
+  db.ref('settings/prodOverrides/'+date).set(entry).then(()=>{
+    showToast(`✅ ${date} 單獨設定已儲存`);
+    ['inv-date','inv-date-orig','inv-date-matcha','inv-date-cocoa','inv-date-total'].forEach(id=>document.getElementById(id).value='');
+    loadInvSettings();
+  });
+}
+
+function deleteDateInv(date){
+  db.ref('settings/prodOverrides/'+date).remove().then(()=>{
+    showToast(`🗑 ${date} 已移除單獨設定`);
+    loadInvSettings();
+  });
+}
+function renderInvCalendar(overrides){
+  const el = document.getElementById('inv-calendar');
+  if(!el) return;
+
+  // 計算所有「有意義的製作日」：來自訂單推算 + 未來14天
+  const today = new Date(); today.setHours(0,0,0,0);
+  const prodDates = new Set();
+
+  // 從訂單推算製作日
+  orders.forEach(o => {
+    if(!o.date || o.status === 'cancelled') return;
+    const d = new Date(o.date);
+    const offset = o.delivery === '面交' ? -1 : -2;
+    d.setDate(d.getDate() + offset);
+    prodDates.add(d.toISOString().slice(0,10));
+  });
+
+  // 加入已有 override 的日期
+  Object.keys(overrides||{}).forEach(d => prodDates.add(d));
+
+  // 加入未來14天（讓你可以提前設定）
+  for(let i = 0; i <= 14; i++){
+    const d = new Date(today);
+    d.setDate(d.getDate() + i);
+    prodDates.add(d.toISOString().slice(0,10));
+  }
+
+  // 排序，過去的排後面
+  const todayStr = today.toISOString().slice(0,10);
+  const sorted = [...prodDates].sort((a,b) => {
+    const ap = a < todayStr, bp = b < todayStr;
+    if(ap !== bp) return ap ? 1 : -1;
+    return a.localeCompare(b);
+  });
+
+  // 計算每個製作日已接量
+  const booked = {}; // prodDate → {orig, matcha, cocoa, total}
+  orders.forEach(o => {
+    if(!o.date || o.status === 'cancelled') return;
+    const d = new Date(o.date);
+    const offset = o.delivery === '面交' ? -1 : -2;
+    d.setDate(d.getDate() + offset);
+    const pd = d.toISOString().slice(0,10);
+    if(!booked[pd]) booked[pd] = {orig:0, matcha:0, cocoa:0};
+    booked[pd].orig   += o.orig   || 0;
+    booked[pd].matcha += o.matcha || 0;
+    booked[pd].cocoa  += o.cocoa  || 0;
+  });
+
+  const wd = ['日','一','二','三','四','五','六'];
+
+  // 建立表格
+  let html = `
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:12px">
+      <thead>
+        <tr style="background:var(--paper);border-bottom:2px solid var(--rule)">
+          <th style="padding:8px 10px;text-align:left;font-weight:600;color:var(--ink-soft);white-space:nowrap">製作日</th>
+          <th style="padding:8px 6px;text-align:center;color:var(--caramel);font-weight:600">原味<br><span style="font-size:10px;font-weight:400">已接／上限</span></th>
+          <th style="padding:8px 6px;text-align:center;color:var(--matcha);font-weight:600">抹茶<br><span style="font-size:10px;font-weight:400">已接／上限</span></th>
+          <th style="padding:8px 6px;text-align:center;color:var(--cocoa);font-weight:600">可可<br><span style="font-size:10px;font-weight:400">已接／上限</span></th>
+          <th style="padding:8px 6px;text-align:center;color:var(--blue);font-weight:600">總計<br><span style="font-size:10px;font-weight:400">已接／上限</span></th>
+          <th style="padding:8px 6px;text-align:center;font-weight:600;color:var(--ink-soft)">還可接</th>
+          <th style="padding:8px 6px;text-align:center;font-weight:600;color:var(--ink-soft)">清除</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+  sorted.forEach(date => {
+    const isPast = date < todayStr;
+    const b = booked[date] || {orig:0, matcha:0, cocoa:0};
+    const totalBooked = b.orig + b.matcha + b.cocoa;
+    const ov = (overrides||{})[date] || {};
+    const hasOverride = Object.keys(ov).length > 0;
+
+    // 上限：有 override 用 override，否則用預設
+    const limOrig   = ov.orig   != null ? ov.orig   : (maxPerDay.orig   ?? 3);
+    const limMatcha = ov.matcha != null ? ov.matcha : (maxPerDay.matcha ?? 3);
+    const limCocoa  = ov.cocoa  != null ? ov.cocoa  : (maxPerDay.cocoa  ?? 3);
+    const limTotal  = ov.total  != null ? ov.total  : (maxPerDay.total  ?? 9);
+    const canTake   = Math.max(0, limTotal - totalBooked);
+
+    const d = new Date(date);
+    const dateLabel = `${d.getMonth()+1}/${d.getDate()} (${wd[d.getDay()]})`;
+
+    // 超量標示
+    const overOrig   = b.orig   > limOrig;
+    const overMatcha = b.matcha > limMatcha;
+    const overCocoa  = b.cocoa  > limCocoa;
+    const overTotal  = totalBooked > limTotal;
+
+    // 格子顏色：超量=紅、滿=橘、有餘=綠
+    function cellStyle(booked, lim){
+      if(booked > lim)  return 'color:var(--red);font-weight:600';
+      if(booked === lim) return 'color:var(--cocoa);font-weight:600';
+      return 'color:var(--matcha)';
+    }
+
+    // input 欄位：有 override 顯示數值，否則顯示 placeholder
+    function inp(field, val, color){
+      const hasVal = ov[field] != null;
+      return `<input
+        type="number" min="0" max="99"
+        value="${hasVal ? ov[field] : ''}"
+        placeholder="${maxPerDay[field] ?? 3}"
+        data-date="${date}" data-field="${field}"
+        onblur="saveInvCell(this)"
+        onkeydown="if(event.key==='Enter')this.blur()"
+        style="width:48px;padding:4px 6px;border:1.5px solid ${hasVal?'var(--rule)':'#e0eaf0'};border-radius:6px;text-align:center;font-size:12px;font-family:inherit;outline:none;background:${hasVal?'#fff':'#f5fafd'};color:${color};"
+      >`;
+    }
+
+    html += `
+      <tr style="${isPast?'opacity:0.45;':''}border-bottom:1px solid var(--rule);" >
+        <td style="padding:8px 10px;white-space:nowrap">
+          <span style="font-weight:${hasOverride?'600':'400'}">${dateLabel}</span>
+          ${hasOverride?'<span style="font-size:9px;background:var(--caramel);color:#fff;border-radius:3px;padding:1px 5px;margin-left:4px">已設定</span>':''}
+          ${isPast?'<span style="font-size:9px;color:var(--ink-faint);margin-left:4px">過去</span>':''}
+        </td>
+        <td style="padding:6px;text-align:center">
+          <span style="${cellStyle(b.orig, limOrig)}">${b.orig}</span>
+          <span style="color:var(--ink-faint)"> / </span>
+          ${inp('orig', ov.orig, 'var(--caramel)')}
+        </td>
+        <td style="padding:6px;text-align:center">
+          <span style="${cellStyle(b.matcha, limMatcha)}">${b.matcha}</span>
+          <span style="color:var(--ink-faint)"> / </span>
+          ${inp('matcha', ov.matcha, 'var(--matcha)')}
+        </td>
+        <td style="padding:6px;text-align:center">
+          <span style="${cellStyle(b.cocoa, limCocoa)}">${b.cocoa}</span>
+          <span style="color:var(--ink-faint)"> / </span>
+          ${inp('cocoa', ov.cocoa, 'var(--cocoa)')}
+        </td>
+        <td style="padding:6px;text-align:center">
+          <span style="${cellStyle(totalBooked, limTotal)}">${totalBooked}</span>
+          <span style="color:var(--ink-faint)"> / </span>
+          ${inp('total', ov.total, 'var(--blue)')}
+        </td>
+        <td style="padding:6px;text-align:center">
+          <span style="font-weight:600;color:${canTake===0?'var(--red)':canTake<=2?'var(--cocoa)':'var(--matcha)'}">${canTake}</span>
+        </td>
+        <td style="padding:6px;text-align:center">
+          ${hasOverride ? `<button onclick="deleteDateInv('${date}')" style="border:none;background:none;cursor:pointer;font-size:13px;color:var(--ink-faint);" title="清除設定">🗑</button>` : '<span style="color:var(--ink-faint);font-size:11px">—</span>'}
+        </td>
+      </tr>`;
+  });
+
+  html += '</tbody></table></div>';
+  html += '<div style="font-size:11px;color:var(--ink-soft);margin-top:10px">上限欄空白 = 沿用預設。填 0 = 封鎖該製作日。修改後自動儲存。</div>';
+  el.innerHTML = html;
+}
+
+// 行事曆格子失焦自動儲存
+function saveInvCell(input){
+  const date  = input.dataset.date;
+  const field = input.dataset.field;
+  const val   = input.value.trim();
+
+  // 讀取該日目前的 override（避免覆蓋其他欄位）
+  db.ref('settings/prodOverrides/'+date).once('value').then(snap => {
+    const current = snap.val() || {};
+    if(val === ''){
+      // 空白 → 刪除這個欄位
+      delete current[field];
+    } else {
+      current[field] = +val;
+    }
+    if(Object.keys(current).length === 0){
+      // 全空 → 刪掉整個日期
+      db.ref('settings/prodOverrides/'+date).remove();
+    } else {
+      db.ref('settings/prodOverrides/'+date).set(current);
+    }
+    showToast(`✅ ${date} ${field} 已儲存`);
+  });
+}
+
+// ── helpers ──
+function fhtml(o){
+  return[o.orig?`<span class="flavor-tag tag-original">原味×${o.orig}</span>`:'',
+         o.matcha?`<span class="flavor-tag tag-matcha">抹茶×${o.matcha}</span>`:'',
+         o.cocoa?`<span class="flavor-tag tag-cocoa">可可×${o.cocoa}</span>`:''].filter(Boolean).join('');
+}
+const SB={pending:'<span class="badge badge-pending">待確認匯款</span>',paid:'<span class="badge badge-paid">已確認匯款</span>',shipped:'<span class="badge badge-shipped">已出貨</span>'};
+
+// ── table ──
+function toggleDateSort(){
+  const sel = document.getElementById('f-sort');
+  if(sel.value === 'date-asc'){
+    sel.value = 'date-desc';
+    document.getElementById('date-sort-icon').textContent = '↓';
+  } else {
+    sel.value = 'date-asc';
+    document.getElementById('date-sort-icon').textContent = '↑';
+  }
+  renderTable();
+}
+
+function renderTable(){
+  const fs=document.getElementById('f-status').value,fd=document.getElementById('f-delivery').value,
+        fdt=document.getElementById('f-date').value,fq=document.getElementById('f-search').value.toLowerCase();
+  const fsort=(document.getElementById('f-sort')||{}).value||'ts-desc';
+  let list=orders.filter(o=>{
+    if(fs&&o.status!==fs)return false;
+    if(fd&&o.delivery!==fd)return false;
+    if(fdt&&o.date!==fdt)return false;
+    if(fq&&![o.name,o.phone,o.code].some(v=>v&&v.toLowerCase().includes(fq)))return false;
+    return true;
+  });
+
+  // 排序
+  list = [...list].sort((a,b)=>{
+    if(fsort==='ts-asc')   return (a.ts||'').localeCompare(b.ts||'');
+    if(fsort==='ts-desc')  return (b.ts||'').localeCompare(a.ts||'');
+    if(fsort==='date-asc') return (a.date||'9').localeCompare(b.date||'9');
+    if(fsort==='date-desc')return (b.date||'0').localeCompare(a.date||'0');
+    return 0;
+  });
+
+  // 計算每天每口味累計（按時間戳排序，超過上限的標出來）
+  const dayCount = {}; // date_flavor → 累計盒數
+  const overLimit = new Set(); // 超過上限的訂單 id
+  const maxO = maxPerDay?.orig   ?? 3;
+  const maxM = maxPerDay?.matcha ?? 3;
+  const maxC = maxPerDay?.cocoa  ?? 3;
+  const maxT = maxPerDay?.total  ?? 9;
+  [...orders].sort((a,b)=>(a.ts||'').localeCompare(b.ts||'')).forEach(o => {
+    if(!o.date || o.status === 'cancelled') return;
+    const k = o.date;
+    dayCount[k] = dayCount[k] || {orig:0,matcha:0,cocoa:0};
+    let over = false;
+    if(o.orig){
+      dayCount[k].orig += o.orig;
+      if(dayCount[k].orig > maxO) over = true;
+    }
+    if(o.matcha){
+      dayCount[k].matcha += o.matcha;
+      if(dayCount[k].matcha > maxM) over = true;
+    }
+    if(o.cocoa){
+      dayCount[k].cocoa += o.cocoa;
+      if(dayCount[k].cocoa > maxC) over = true;
+    }
+    const dayTotal = dayCount[k].orig + dayCount[k].matcha + dayCount[k].cocoa;
+    if(dayTotal > maxT) over = true;
+    if(over) overLimit.add(o.id);
+  });
+
+  document.getElementById('no-results').style.display=list.length?'none':'block';
+  document.getElementById('order-tbody').innerHTML=list.map(o=>{
+    const isOver = overLimit.has(o.id);
+    const dbadge=o.delivery==='面交'?'<span class="badge badge-pickup">🤝面交</span>':'<span class="badge badge-delivery">🚚宅配</span>';
+    const warn=o.note&&o.note.startsWith('⚠️')?'<span style="color:var(--red);font-size:10px;margin-left:3px">⚠️</span>':'';
+    const overWarn = isOver ? '<div style="font-size:10px;color:var(--red);font-weight:600">⚠️ 超過當日上限</div>' : '';
+    return`<tr class="${o.status==='shipped'?'done-row':''}${isOver?' style="background:rgba(180,60,60,.06)"':''}">
+      <td style="font-size:10px;color:var(--ink-soft)">${o.id}</td>
+      <td><strong>${o.name}</strong>${warn}${overWarn}</td>
+      <td>${o.phone}</td>
+      <td style="font-size:10px;color:var(--ink-soft)">${o.email||'<span style="color:var(--red)">未填</span>'}</td>
+      <td style="white-space:nowrap">${o.date||'<span style="color:var(--red);font-size:10px">未填</span>'}<br><span style="font-size:10px;color:var(--ink-soft)">${o.time}</span></td>
+      <td>${fhtml(o)}</td>
+      <td>${dbadge}</td>
+      <td class="addr-cell">${o.address}</td>
+      <td style="font-family:monospace">${o.code}</td>
+      <td style="color:var(--caramel);font-weight:500;white-space:nowrap">NT$${o.total.toLocaleString()}</td>
+      <td class="note-cell">${o.note||'—'}</td>
+      <td>${SB[o.status]}</td>
+      <td><div class="action-btns">
+        <button class="act-btn edit" onclick="openEdit('${o.id}')">✏️ 編輯</button>
+        ${o.status==='pending'?`<button class="act-btn paid" onclick="setS('${o.id}','paid')">✓ 確認</button>`:''}
+        ${o.status==='paid'?`<button class="act-btn ship" onclick="setS('${o.id}','shipped')">📦 出貨</button>`:''}
+        ${o.status!=='pending'?`<button class="act-btn reset" onclick="setS('${o.id}','pending')">↩</button>`:''}
+        <button class="act-btn" onclick="sendShipNotify('${o.id}')" style="border-color:var(--blue);color:var(--blue)" title="發出貨通知">✉️</button>
+        <button class="act-btn del" onclick="delOrder('${o.id}','${o.name}')">🗑</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function setS(id,status){
+  db.ref('orders/'+id).update({status});
+  showToast({paid:'✓ 已確認匯款',shipped:'📦 已出貨',pending:'↩ 重置'}[status]);
+}
+
+function delOrder(id, name){
+  if(!confirm(`確定要刪除「${name}」的訂單嗎？\n此操作無法復原。`)) return;
+  db.ref('orders/'+id).remove();
+  showToast('🗑 訂單已刪除');
+}
+
+function toggleMade(id, currentDone){
+  db.ref('orders/'+id).update({made: !currentDone});
+  showToast(!currentDone ? '✅ 已標記製作完成' : '↩ 取消製作完成');
+}
+
+function sendShipNotify(id){
+  const o = orders.find(x => x.id === id);
+  if(!o){ showToast('找不到訂單'); return; }
+  if(!o.email || o.email === '未填' || !o.email.includes('@')){
+    showToast('⚠️ 此訂單沒有 email，無法寄信');
+    return;
+  }
+  const items = [o.orig?`原味×${o.orig}盒`:'', o.matcha?`抹茶×${o.matcha}盒`:'', o.cocoa?`可可×${o.cocoa}盒`:''].filter(Boolean).join('、');
+  const ws = ['日','一','二','三','四','五','六'];
+  const dateDisplay = o.date ? (() => { const d=new Date(o.date); return `${d.getMonth()+1}/${d.getDate()}（週${ws[d.getDay()]}）`; })() : '明日';
+  emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_SHIP, {
+    customer_name:  o.name,
+    order_num:      o.id,
+    flavor_lines:   items,
+    shipping_fee:   (o.total - (o.orig||0)*360 - (o.matcha||0)*390 - (o.cocoa||0)*390) > 0 ? 'NT$160' : 'NT$0（免運）',
+    total_amount:   `NT$${o.total}`,
+    delivery_mode:  o.delivery==='面交'?'📍 面交':'🚚 宅配到府',
+    delivery_date:  dateDisplay,
+    address:        o.address || '',
+    transfer_date:  o.transferDate || '—',
+    transfer_code:  o.code || '—',
+    to_email:       o.email,
+  }).then(()=>{
+    showToast(`✉️ 出貨通知已寄給 ${o.name}`);
+  }).catch(()=>{
+    showToast('⚠️ 寄信失敗，請確認 EmailJS 設定');
+  });
+}
+
+function togglePacked(id, currentPacked){
+  const newPacked = !currentPacked;
+  db.ref('orders/'+id).update({packed: newPacked});
+  if(newPacked){
+    sendShipNotify(id);
+  } else {
+    showToast('↩ 取消打包');
+  }
+}
+
+// ── 新增訂單 ──
+function setOrderSource(src){
+  document.getElementById('n-source').value = src;
+  const isPudding = src === 'pudding';
+  // 切換 UI
+  document.getElementById('src-pudding').style.cssText = `flex:1;padding:8px;border:2px solid ${isPudding?'var(--caramel)':'var(--rule)'};border-radius:6px;text-align:center;cursor:pointer;background:${isPudding?'rgba(196,131,42,0.08)':'transparent'};font-size:12px;font-weight:600;color:${isPudding?'var(--caramel)':'var(--ink-soft)'}`;
+  document.getElementById('src-yixin').style.cssText = `flex:1;padding:8px;border:2px solid ${!isPudding?'#5B9AB5':'var(--rule)'};border-radius:6px;text-align:center;cursor:pointer;background:${!isPudding?'rgba(91,154,181,0.08)':'transparent'};font-size:12px;font-weight:600;color:${!isPudding?'#5B9AB5':'var(--ink-soft)'}`;
+  document.getElementById('n-pudding-items').style.display = isPudding ? '' : 'none';
+  document.getElementById('n-yixin-items').style.display  = isPudding ? 'none' : '';
+  // 一心永遠面交
+  if(!isPudding){
+    document.getElementById('n-delivery').value = '面交';
+    document.getElementById('n-delivery-group').style.opacity = '0.4';
+    document.getElementById('n-delivery-group').style.pointerEvents = 'none';
+    document.getElementById('n-addr').value = '一心書院';
+  } else {
+    document.getElementById('n-delivery-group').style.opacity = '';
+    document.getElementById('n-delivery-group').style.pointerEvents = '';
+  }
+  nrecalc();
+}
+
+function openNew(){
+  document.getElementById('n-name').value='';
+  document.getElementById('n-phone').value='';
+  document.getElementById('n-date').value='';
+  document.getElementById('n-orig').value=0;
+  document.getElementById('n-matcha').value=0;
+  document.getElementById('n-cocoa').value=0;
+  ['n-yi-orig-cup','n-yi-cocoa-cup','n-yi-matcha-cup','n-yi-orig-card','n-yi-cocoa-card','n-yi-matcha-card','n-yi-mix-card']
+    .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=0; });
+  document.getElementById('n-delivery').value='面交';
+  document.getElementById('n-addr').value='';
+  document.getElementById('n-code').value='';
+  document.getElementById('n-note').value='';
+  document.getElementById('n-status').value='paid';
+  document.getElementById('n-total').value='';
+  setOrderSource('pudding');
+  document.getElementById('new-modal').classList.add('open');
+}
+
+function closeNewModal(){
+  document.getElementById('new-modal').classList.remove('open');
+}
+
+function nrecalc(){
+  const src = document.getElementById('n-source').value;
+  let total = 0;
+  if(src === 'pudding'){
+    const orig  = +document.getElementById('n-orig').value||0;
+    const matcha= +document.getElementById('n-matcha').value||0;
+    const cocoa = +document.getElementById('n-cocoa').value||0;
+    const boxes = orig+matcha+cocoa;
+    const isPickup = document.getElementById('n-delivery').value==='面交';
+    const ship = isPickup ? 0 : (boxes>=3 ? 0 : 160);
+    total = orig*360 + matcha*390 + cocoa*390 + ship;
+  } else {
+    const g = id => +document.getElementById(id)?.value||0;
+    total = g('n-yi-orig-cup')*25 + g('n-yi-cocoa-cup')*30 + g('n-yi-matcha-cup')*35
+          + g('n-yi-orig-card')*230 + g('n-yi-cocoa-card')*250 + g('n-yi-matcha-card')*300 + g('n-yi-mix-card')*230;
+  }
+  document.getElementById('n-total').value = `NT$${total}`;
+  return total;
+}
+
+function saveNew(){
+  const name = document.getElementById('n-name').value.trim();
+  const date = document.getElementById('n-date').value;
+  const src  = document.getElementById('n-source').value;
+  if(!name){ alert('請填寫姓名'); return; }
+  if(!date){ alert('請填寫收貨日期'); return; }
+
+  let orig=0, matcha=0, cocoa=0;
+  let yixinItems = null;
+
+  if(src === 'pudding'){
+    orig  = +document.getElementById('n-orig').value||0;
+    matcha= +document.getElementById('n-matcha').value||0;
+    cocoa = +document.getElementById('n-cocoa').value||0;
+    if(orig+matcha+cocoa===0){ alert('請填寫品項數量'); return; }
+  } else {
+    const g = id => +document.getElementById(id)?.value||0;
+    yixinItems = {
+      origCup: g('n-yi-orig-cup'), cocoaCup: g('n-yi-cocoa-cup'), matchaCup: g('n-yi-matcha-cup'),
+      origCard: g('n-yi-orig-card'), cocoaCard: g('n-yi-cocoa-card'), matchaCard: g('n-yi-matcha-card'), mixCard: g('n-yi-mix-card'),
+    };
+    const totalItems = Object.values(yixinItems).reduce((a,b)=>a+b,0);
+    if(!totalItems){ alert('請填寫品項數量'); return; }
+    // 換算杯數→盒（用於食材估算，10杯≒1盒）
+    orig   = Math.round((yixinItems.origCup + yixinItems.origCard*10) / 6 * 10) / 10;
+    matcha = Math.round((yixinItems.matchaCup + yixinItems.matchaCard*10) / 6 * 10) / 10;
+    cocoa  = Math.round((yixinItems.cocoaCup + yixinItems.cocoaCard*10) / 6 * 10) / 10;
+  }
+
+  const id = (src==='yixin'?'YX-':'WD-M-') + Date.now().toString().slice(-8);
+  const newOrder = {
+    id, ts: new Date().toISOString(), name,
+    phone:    document.getElementById('n-phone').value||'未填',
+    date, time: '未指定',
+    orig, matcha, cocoa,
+    delivery: document.getElementById('n-delivery').value,
+    address:  document.getElementById('n-addr').value||'',
+    code:     document.getElementById('n-code').value||'待確認',
+    note:     document.getElementById('n-note').value||'',
+    status:   document.getElementById('n-status').value,
+    total:    nrecalc(),
+    source:   src,
+  };
+  if(yixinItems) newOrder.yixinItems = yixinItems;
+  db.ref('orders/'+id).set(newOrder);
+  closeNewModal();
+  showToast('✅ 訂單已新增');
+}
+
+// ── edit modal ──
+let eid=null;
+function openEdit(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;eid=id;
+  document.getElementById('e-id').value=id;
+  document.getElementById('e-name').value=o.name;
+  document.getElementById('e-phone').value=o.phone;
+  document.getElementById('e-date').value=o.date;
+  document.getElementById('e-time').value=o.time;
+  document.getElementById('e-orig').value=o.orig;
+  document.getElementById('e-matcha').value=o.matcha;
+  document.getElementById('e-cocoa').value=o.cocoa;
+  document.getElementById('e-delivery').value=o.delivery;
+  document.getElementById('e-addr').value=o.address;
+  document.getElementById('e-code').value=o.code;
+  document.getElementById('e-note').value=o.note;
+  document.getElementById('e-status').value=o.status;
+  document.getElementById('e-email').value=o.email||'';
+  recalc();
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeModal(){document.getElementById('edit-modal').classList.remove('open');}
+function recalc(){
+  const orig=+document.getElementById('e-orig').value||0;
+  const matcha=+document.getElementById('e-matcha').value||0;
+  const cocoa=+document.getElementById('e-cocoa').value||0;
+  const deliv=document.getElementById('e-delivery').value;
+  const boxes=orig+matcha+cocoa;
+  const ship=(deliv==='面交'||boxes>=3)?0:160;
+  const total=orig*360+matcha*390+cocoa*390+ship;
+  document.getElementById('e-total').value=`NT$ ${total.toLocaleString()}${ship?' (含運$160)':''}`;
+  return total;
+}
+function saveEdit(){
+  const updates = {
+    name:     document.getElementById('e-name').value,
+    phone:    document.getElementById('e-phone').value,
+    date:     document.getElementById('e-date').value,
+    time:     document.getElementById('e-time').value,
+    orig:     +document.getElementById('e-orig').value||0,
+    matcha:   +document.getElementById('e-matcha').value||0,
+    cocoa:    +document.getElementById('e-cocoa').value||0,
+    delivery: document.getElementById('e-delivery').value,
+    address:  document.getElementById('e-addr').value,
+    code:     document.getElementById('e-code').value,
+    note:     document.getElementById('e-note').value,
+    status:   document.getElementById('e-status').value,
+    email:    document.getElementById('e-email').value,
+    total:    recalc(),
+  };
+  db.ref('orders/'+eid).update(updates);
+  closeModal();
+  showToast('✓ 訂單已儲存');
+}
+
+// ── daily ──
+function makeOrderCard(o, date){
+  const done = o.status==='shipped';
+  const isYixin = o.source === 'yixin';
+  const ws = ['日','一','二','三','四','五','六'];
+  const dd = new Date(date);
+  const dateDisp = `${dd.getMonth()+1}/${dd.getDate()}（週${ws[dd.getDay()]}）`;
+
+  let itemsHtml = '';
+  let itemsText = '';
+  let boxes = 0;
+
+  if(isYixin && o.yixinItems){
+    const yi = o.yixinItems;
+    const parts = [];
+    if(yi.origCup)   parts.push(`原味單杯×${yi.origCup}`);
+    if(yi.cocoaCup)  parts.push(`可可單杯×${yi.cocoaCup}`);
+    if(yi.matchaCup) parts.push(`抹茶單杯×${yi.matchaCup}`);
+    if(yi.origCard)  parts.push(`原味十杯卡×${yi.origCard}`);
+    if(yi.cocoaCard) parts.push(`可可十杯卡×${yi.cocoaCard}`);
+    if(yi.matchaCard)parts.push(`抹茶十杯卡×${yi.matchaCard}`);
+    if(yi.mixCard)   parts.push(`綜合十杯卡×${yi.mixCard}`);
+    itemsText = parts.join('、');
+    itemsHtml = `<div style="font-size:12px;color:var(--ink)">${itemsText}</div>`;
+  } else {
+    boxes = (o.orig||0)+(o.matcha||0)+(o.cocoa||0);
+    itemsText = [o.orig?`原味×${o.orig}盒`:'', o.matcha?`抹茶×${o.matcha}盒`:'', o.cocoa?`可可×${o.cocoa}盒`:''].filter(Boolean).join('、');
+    itemsHtml = `${fhtml(o)} <span style="font-size:11px;color:var(--ink-soft)">共${boxes}盒</span>`;
+  }
+
+  const smsText = o.delivery==='面交'
+    ? `${o.name} 您好，小白布丁出貨通知🍮\n品項：${itemsText}\n面交日期：${dateDisp}\n地點：${o.address}\n時間：${o.time}\n如有問題請與我們聯繫，謝謝！`
+    : `${o.name} 您好，小白布丁出貨通知🍮\n品項：${itemsText}\n預計到貨：${dateDisp}\n收件地址：${o.address}\n請注意收件，收到後需冷藏，3天內享用最佳🙏`;
+  const smsId = 'sms-'+o.id;
+
+  return `<div class="s-card ${done?'done':''}">
+    <div class="card-top">
+      <div>
+        <div class="card-name">${o.name} ${o.note&&o.note.startsWith('⚠️')?'<span style="font-size:11px;color:var(--red)">⚠️</span>':''}</div>
+        <div class="card-meta">${o.id} · ${o.phone}</div>
+      </div>
+      <div style="text-align:right">
+        ${o.delivery==='面交'?'<span class="badge badge-pickup">🤝面交</span>':'<span class="badge badge-delivery">🚚宅配</span>'}
+        <div style="font-size:10px;color:var(--ink-soft);margin-top:3px">${o.time}</div>
+      </div>
+    </div>
+    <div style="margin:8px 0">${itemsHtml}</div>
+    <div class="card-addr">${o.address}</div>
+    ${o.note?`<div class="card-warn">${o.note}</div>`:''}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+      <span style="font-weight:500;color:${isYixin?'var(--blue)':'var(--caramel)'}">NT$${o.total.toLocaleString()}</span>
+      <span style="font-size:10px;color:var(--ink-soft)">末五碼：${o.code}</span>
+    </div>
+    ${!isYixin ? `<div style="margin-top:6px;display:flex;align-items:center;gap:6px">
+      <span style="font-size:10px;color:var(--ink-soft)">${o.email && o.email.includes('@') ? `✉️ ${o.email}` : '<span style="color:var(--red)">⚠️ 未填 Email</span>'}</span>
+      ${o.email && o.email.includes('@') ? `<button onclick="sendShipNotify('${o.id}')" style="padding:2px 8px;background:var(--blue);color:#fff;border:none;border-radius:4px;font-size:10px;cursor:pointer;font-family:inherit;">寄出貨通知</button>` : ''}
+    </div>` : ''}
+    <div style="margin-top:10px;background:#F5F9FC;border-radius:8px;padding:10px 12px;border:1px solid #DDE8EF;">
+      <div style="font-size:10px;color:var(--ink-soft);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+        <span>📱 簡訊 / LINE 範本</span>
+        <div style="display:flex;gap:6px">
+          ${o.phone && o.phone!=='未填' ? `<a href="sms:${o.phone.replace(/-/g,'')}?body=${encodeURIComponent(smsText)}"
+            style="padding:3px 10px;background:#06C755;color:#fff;border:none;border-radius:5px;font-size:10px;cursor:pointer;text-decoration:none;display:inline-block">📲 發簡訊</a>` : ''}
+          <button onclick="const el=document.getElementById('${smsId}');el.select();document.execCommand('copy');this.textContent='✅ 已複製';setTimeout(()=>this.textContent='複製',1500);"
+            style="padding:3px 10px;background:var(--blue);color:#fff;border:none;border-radius:5px;font-size:10px;cursor:pointer;font-family:inherit;">複製</button>
+        </div>
+      </div>
+      <textarea id="${smsId}" readonly style="width:100%;border:none;background:transparent;font-size:11px;font-family:inherit;color:var(--ink);resize:none;line-height:1.7;outline:none;" rows="5">${smsText}</textarea>
+    </div>
+    <div class="card-actions">
+      <button class="act-btn edit" onclick="openEdit('${o.id}')" style="flex:0 0 auto">✏️</button>
+      ${o.status==='pending'?`<button class="act-btn paid" style="flex:1" onclick="setS('${o.id}','paid')">✓ 確認款</button>`:''}
+      ${done?`<button class="ship-btn done">✓ 已出貨</button>`:`<button class="ship-btn" onclick="setS('${o.id}','shipped')">標記出貨</button>`}
+    </div>
+  </div>`;
+}
+
+function renderDaily(){
+  const fDate  = document.getElementById('dd-date').value;
+  const fType  = document.getElementById('dd-type').value;
+  const fStatus= document.getElementById('dd-status').value;
+  let pool = orders.filter(o=>o.date);
+  if(fDate)  pool = pool.filter(o=>o.date===fDate);
+  if(fType)  pool = pool.filter(o=>o.delivery===fType);
+  if(fStatus==='todo') pool = pool.filter(o=>o.status!=='shipped');
+  else if(fStatus==='done') pool = pool.filter(o=>o.status==='shipped');
+
+  const byDate = {};
+  pool.forEach(o=>{ if(!byDate[o.date]) byDate[o.date]=[]; byDate[o.date].push(o); });
+  const dates = Object.keys(byDate).sort();
+  if(!dates.length){ document.getElementById('daily-content').innerHTML='<div class="no-results">沒有符合的訂單</div>'; return; }
+
+  const wd = ['日','一','二','三','四','五','六'];
+  document.getElementById('daily-content').innerHTML = dates.map(date=>{
+    const list = byDate[date];
+    const pudding = list.filter(o=>o.source!=='yixin');
+    const yixin   = list.filter(o=>o.source==='yixin');
+    const shipped = list.filter(o=>o.status==='shipped').length;
+    const pct = list.length ? Math.round(shipped/list.length*100) : 0;
+    const d = new Date(date);
+
+    const puddingTotal = pudding.reduce((a,o)=>a+o.total,0);
+    const yixinTotal   = yixin.reduce((a,o)=>a+o.total,0);
+
+    const puddingSection = pudding.length ? `
+      <div style="font-size:11px;font-weight:600;color:var(--caramel);margin:10px 0 6px;letter-spacing:1px">🍮 布丁訂單（NT$${puddingTotal.toLocaleString()}）</div>
+      <div class="shipping-cards">${pudding.map(o=>makeOrderCard(o,date)).join('')}</div>` : '';
+
+    const yixinSection = yixin.length ? `
+      <div style="font-size:11px;font-weight:600;color:var(--blue);margin:10px 0 6px;letter-spacing:1px">🏫 一心專區（NT$${yixinTotal.toLocaleString()}）</div>
+      <div class="shipping-cards">${yixin.map(o=>makeOrderCard(o,date)).join('')}</div>` : '';
+
+    return `<div class="day-section">
+      <div class="day-header">
+        <div class="day-title">${date} <span style="font-size:13px;color:var(--ink-soft)">週${wd[d.getDay()]}</span></div>
+        <div class="day-meta">${list.length}筆</div>
+        <div class="day-prog"><div class="day-prog-bar" style="width:${pct}%"></div></div>
+        <div class="day-meta">${shipped}/${list.length} 完成</div>
+      </div>
+      ${puddingSection}${yixinSection}
+    </div>`;
+  }).join('');
+}
+
+// ── schedule ──
+function renderSchedule(){
+  const MAX = 36;
+
+  // 從訂單動態建立排程
+  // 邏輯：客戶收到日(date) → 出貨日(date-1) → 製作日(date-2)
+  // 面交：直接在 date 當天面交，不需要出貨日/製作日
+
+  const makeMap = {};  // 製作日 → {orig, matcha, cocoa, shipNote}
+  const shipMap = {};  // 出貨日 → [顧客名稱+地址]
+  const meetMap = {};  // 面交日 → [{name, address, note}]
+
+  function addDays(dateStr, n){
+    if(!dateStr) return null;
+    const d = new Date(dateStr);
+    d.setDate(d.getDate() + n);
+    return d.toISOString().slice(0,10);
+  }
+  function fmt(dateStr){
+    if(!dateStr) return '';
+    const d = new Date(dateStr);
+    const days = ['(日)','(一)','(二)','(三)','(四)','(五)','(六)'];
+    return `${d.getMonth()+1}/${d.getDate()} ${days[d.getDay()]}`;
+  }
+
+  // 只算未取消的訂單
+  const active = orders.filter(o => o.status !== 'cancelled' && o.date);
+
+  active.forEach(o => {
+    const receiveDate = o.date;
+    const isPickup = o.delivery === '面交';
+
+    if(isPickup){
+      // 面交：當天面交，前一天晚上製作
+      if(!meetMap[receiveDate]) meetMap[receiveDate] = [];
+      meetMap[receiveDate].push({
+        id: o.id,
+        name: o.name,
+        address: o.address || '凱旋國小',
+        note: o.note || '',
+        status: o.status,
+        orig:   o.orig   || 0,
+        matcha: o.matcha || 0,
+        cocoa:  o.cocoa  || 0,
+      });
+      // 製作日 = 面交日前一天
+      const makeDate = addDays(receiveDate, -1);
+      if(makeDate){
+        if(!makeMap[makeDate]) makeMap[makeDate] = {orig:0, matcha:0, cocoa:0};
+        makeMap[makeDate].orig   += o.orig   || 0;
+        makeMap[makeDate].matcha += o.matcha || 0;
+        makeMap[makeDate].cocoa  += o.cocoa  || 0;
+      }
+    } else {
+      // 宅配：出貨日 = receiveDate-1，製作日 = receiveDate-2
+      const shipDate = addDays(receiveDate, -1);
+      const makeDate = addDays(receiveDate, -2);
+
+      if(shipDate){
+        if(!shipMap[shipDate]) shipMap[shipDate] = [];
+        shipMap[shipDate].push({
+          id: o.id,
+          name: o.name,
+          address: o.address || '',
+          note: o.note || '',
+          orig:   o.orig   || 0,
+          matcha: o.matcha || 0,
+          cocoa:  o.cocoa  || 0,
+          status: o.status,
+          packed: o.packed || false,
+          receiveDate,
+        });
+      }
+      if(makeDate){
+        if(!makeMap[makeDate]) makeMap[makeDate] = {orig:0, matcha:0, cocoa:0};
+        makeMap[makeDate].orig   += o.orig   || 0;
+        makeMap[makeDate].matcha += o.matcha || 0;
+        makeMap[makeDate].cocoa  += o.cocoa  || 0;
+      }
+    }
+  });
+
+  // 合併所有日期
+  const today = new Date().toISOString().slice(0,10);
+  const allDates = [...new Set([
+    ...Object.keys(makeMap),
+    ...Object.keys(shipMap),
+    ...Object.keys(meetMap),
+  ])].sort((a,b) => {
+    const aPast = a < today, bPast = b < today;
+    if(aPast !== bPast) return aPast ? 1 : -1; // 過去的排後面
+    return a.localeCompare(b);
+  });
+
+  if(!allDates.length){
+    document.getElementById('sch-content').innerHTML = '<div style="padding:40px;text-align:center;color:var(--ink-soft)">目前沒有訂單</div>';
+    return;
+  }
+
+  document.getElementById('sch-content').innerHTML = allDates.map(date => {
+    const make = makeMap[date];
+    const ships = shipMap[date] || [];
+    const meets = meetMap[date] || [];
+
+    const tags = [];
+    if(make) tags.push('<span class="stag stag-make">🔥製作</span>');
+    if(ships.length) tags.push('<span class="stag stag-ship">📦出貨</span>');
+    if(meets.length) tags.push('<span class="stag stag-meet">🤝面交</span>');
+
+    // 判斷這天的標籤說明
+    const labels = [];
+    if(make) labels.push(`製作（供明天出貨）`);
+    if(ships.length) labels.push(`出貨 ${ships.length} 筆`);
+    if(meets.length) labels.push(`面交 ${meets.length} 筆`);
+    const label = labels.join('・');
+
+    // 生產區 - 對應訂單明細（含 checkbox）
+    const makeOrderRows = make ? active
+      .filter(o => {
+        if(o.delivery === '面交') return addDays(o.date, -1) === date;
+        return addDays(o.date, -2) === date;
+      })
+      .map(o => {
+        const items = [];
+        if(o.orig)   items.push(`原×${o.orig}`);
+        if(o.matcha) items.push(`抹×${o.matcha}`);
+        if(o.cocoa)  items.push(`可×${o.cocoa}`);
+        const done = o.made === true;
+        return `<li style="font-size:11px;padding:6px 0;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;cursor:pointer;${done?'opacity:.45;text-decoration:line-through':''}" onclick="toggleMade('${o.id}',${done})">
+          <span style="font-size:16px;flex-shrink:0">${done ? '✅' : '⬜'}</span>
+          <span style="font-weight:500;flex:1">${o.name}</span>
+          <span style="color:var(--caramel);font-family:monospace;letter-spacing:.5px">${items.join(' ')}</span>
+        </li>`;
+      }).join('') : '';
+
+    const doneCount = make ? active.filter(o => {
+      const mDate = o.delivery==='面交' ? addDays(o.date,-1) : addDays(o.date,-2);
+      return mDate === date && o.made;
+    }).length : 0;
+    const totalCount = make ? active.filter(o => {
+      const mDate = o.delivery==='面交' ? addDays(o.date,-1) : addDays(o.date,-2);
+      return mDate === date;
+    }).length : 0;
+
+    const prodHtml = make ? `<div>
+      <h4>今晚製作・供明日出貨 ${totalCount>0?`<span style="font-size:11px;font-weight:400;color:${doneCount===totalCount?'var(--matcha)':'var(--ink-soft)'}">${doneCount}／${totalCount} 完成</span>`:''}</h4>
+      ${(()=>{
+        const ov=prodOverrides[date]||{};
+        const mo=ov.orig   !=null?ov.orig   :(maxPerDay.orig??3);
+        const mm=ov.matcha !=null?ov.matcha :(maxPerDay.matcha??3);
+        const mc=ov.cocoa  !=null?ov.cocoa  :(maxPerDay.cocoa??3);
+        const mt=ov.total  !=null?ov.total  :(maxPerDay.total??9);
+        const t=make.orig+make.matcha+make.cocoa;
+        const tOver=t>mt;
+        const origOver=make.orig>mo, matchaOver=make.matcha>mm, cocoaOver=make.cocoa>mc;
+        return `
+          <div style="font-size:12px;margin-bottom:8px;padding:4px 8px;border-radius:3px;background:${tOver?'rgba(180,60,60,.08)':'rgba(0,0,0,.03)'};color:${tOver?'var(--red)':'var(--ink-soft)'}">
+            合計 <strong>${t}／${mt} 盒</strong>${tOver?` ⚠️ 超過每日總上限 +${t-mt} 盒`:''}
+          </div>
+          ${make.orig?(()=>{const pct=Math.min(Math.round(make.orig/mo*100),100);return`<div class="prod-row"><span class="prod-label">原味</span><div class="prod-bar"><div class="prod-fill pf-orig" style="width:${pct}%;${origOver?'background:var(--red)':''}"></div></div><span class="prod-num" style="${origOver?'color:var(--red);font-weight:600':''}">${make.orig}／${mo}盒${origOver?` ⚠️+${make.orig-mo}`:''}</span></div>`;})():''}
+          ${make.matcha?(()=>{const pct=Math.min(Math.round(make.matcha/mm*100),100);return`<div class="prod-row"><span class="prod-label">抹茶</span><div class="prod-bar"><div class="prod-fill pf-matcha" style="width:${pct}%;${matchaOver?'background:var(--red)':''}"></div></div><span class="prod-num" style="${matchaOver?'color:var(--red);font-weight:600':''}">${make.matcha}／${mm}盒${matchaOver?` ⚠️+${make.matcha-mm}`:''}</span></div>`;})():''}
+          ${make.cocoa?(()=>{const pct=Math.min(Math.round(make.cocoa/mc*100),100);return`<div class="prod-row"><span class="prod-label">可可</span><div class="prod-bar"><div class="prod-fill pf-cocoa" style="width:${pct}%;${cocoaOver?'background:var(--red)':''}"></div></div><span class="prod-num" style="${cocoaOver?'color:var(--red);font-weight:600':''}">${make.cocoa}／${mc}盒${cocoaOver?` ⚠️+${make.cocoa-mc}`:''}</span></div>`;})():''}
+        `;
+      })()}
+      ${makeOrderRows ? `<ul style="margin:12px 0 0;padding:0;list-style:none">
+        <li style="font-size:10px;color:var(--ink-soft);margin-bottom:4px;letter-spacing:.5px">點擊打勾確認製作完成</li>
+        ${makeOrderRows}
+      </ul>` : ''}
+    </div>` : `<div><h4>生產</h4><div style="font-size:12px;color:var(--ink-soft);padding:6px 0">今天不需製作</div></div>`;
+
+    // 面交區
+    const mHtml = meets.length
+      ? `<ul class="sch-list">${meets.map(m=>`<li>
+          <span class="pill pill-meet">面交</span>
+          <div>
+            <div style="font-weight:500">${m.name} ${m.status==='shipped'?'✅':''}</div>
+            <div style="font-size:10px;color:var(--caramel)">${[m.orig?`原×${m.orig}`:'',m.matcha?`抹×${m.matcha}`:'',m.cocoa?`可×${m.cocoa}`:''].filter(Boolean).join(' ')}</div>
+            <div style="font-size:10px;color:var(--ink-soft)">${m.address}${m.note?' ・'+m.note:''}</div>
+          </div>
+        </li>`).join('')}</ul>`
+      : `<div style="font-size:12px;color:var(--ink-soft)">—</div>`;
+
+    // 出貨區（含打包 checkbox）
+    const shipDoneCount = ships.filter(s => s.packed).length;
+    const sundayWarn = ships.length && new Date(date).getDay() === 0
+      ? `<div style="font-size:11px;color:var(--red);background:rgba(180,60,60,.08);padding:6px 10px;border-radius:3px;margin-bottom:8px">⚠️ 今天是週日，黑貓不收件！請改前一天（週六）出貨。</div>`
+      : '';
+    const sHtml = ships.length
+      ? `<div style="margin-bottom:6px;font-size:10px;color:${shipDoneCount===ships.length?'var(--matcha)':'var(--ink-soft)'};letter-spacing:.5px">
+          點擊確認打包完成・${shipDoneCount}／${ships.length} 已打包
+        </div>
+        <ul class="sch-list">${ships.map(s=>`<li style="cursor:pointer;${s.packed?'opacity:.45;text-decoration:line-through':''}" onclick="togglePacked('${s.id}',${!!s.packed})">
+          <span style="font-size:16px;flex-shrink:0">${s.packed?'✅':'⬜'}</span>
+          <div style="flex:1">
+            <div style="font-weight:500">${s.name}</div>
+            <div style="font-size:10px;color:var(--ink-soft)">${s.address}</div>
+            <div style="font-size:10px;color:var(--caramel)">
+              ${[s.orig?`原×${s.orig}`:'', s.matcha?`抹×${s.matcha}`:'', s.cocoa?`可×${s.cocoa}`:''].filter(Boolean).join(' ')}
+              &nbsp;→ 客戶 ${fmt(s.receiveDate)} 收到
+            </div>
+            ${s.note?`<div style="font-size:10px;color:var(--ink-soft)">備註：${s.note}</div>`:''}
+          </div>
+        </li>`).join('')}</ul>`
+      : `<div style="font-size:12px;color:var(--ink-soft)">—</div>`;
+
+    const isPast = date < today;
+    return `<div class="sch-day" ${isPast?'style="opacity:.5"':''}>
+      <div class="sch-hdr" onclick="var b=this.nextElementSibling;b.style.display=b.style.display==='none'?'grid':'none'">
+        <div class="sch-title">${fmt(date)}</div>
+        <div style="font-size:12px;color:var(--ink-soft)">${isPast?'<span style="color:var(--ink-soft)">已完成</span> · ':''} ${label}</div>
+        <div style="display:flex;gap:6px">${tags.join('')}</div>
+      </div>
+      <div class="sch-body">
+        ${prodHtml}
+        <div>
+          <h4>面交安排</h4>${mHtml}
+          <h4 style="margin-top:12px">宅配出貨</h4>${sundayWarn}${sHtml}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;void t.offsetWidth;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+</script>
+</body>
+</html>
